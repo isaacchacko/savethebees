@@ -1,9 +1,10 @@
 @use "styles/base.scss";
 @use "styles/basalt.scss";
 
-// isaacchacko.com on Basalt: the garden redesign's cream paper, ink-blue text
-// and terracotta accent, in Basalt's type and motion (its styles/basalt.scss).
-// Colours come from basalt.json's theme.
+// isaacchacko.com on Basalt: white paper, navy ink and one bright blue, under
+// a blue bar of breadcrumbs (components/Nav.astro). Every page is its note
+// over an index of what's under it (components/Footer.astro). Colours come
+// from basalt.json's theme.
 
 ::selection {
   background: color-mix(in srgb, var(--tertiary) 60%, transparent);
@@ -38,53 +39,7 @@ article a.internal:not(.tag-link, .transclude-src),
   border-radius: 0;
 }
 
-// ---------- left sidebar ----------
-
-.page-title {
-  font-size: 1.75rem;
-  line-height: 1.1;
-  margin: 0;
-
-  a {
-    color: var(--dark);
-    font-weight: inherit;
-  }
-}
-
-.sidebar h2:not(.page-title),
-.sidebar h3,
-.explorer .title-button h2 {
-  color: var(--gray);
-}
-
-.explorer {
-  .explorer-content ul.explorer-ul li > a {
-    font-weight: 500;
-    color: var(--darkgray);
-    opacity: 0.85;
-
-    &.active {
-      color: var(--tertiary);
-      opacity: 1;
-    }
-  }
-
-  .folder-title,
-  .folder-button span {
-    font-weight: 600;
-    color: var(--dark);
-  }
-}
-
 // ---------- the page ----------
-
-.breadcrumb-container {
-  font-size: 0.9rem;
-
-  .breadcrumb-element a {
-    font-weight: 400;
-  }
-}
 
 h1.article-title {
   font-size: 2.8rem;
@@ -177,26 +132,6 @@ article {
   font-family: var(--titleFont);
   font-size: 1.25rem;
   color: var(--dark);
-}
-
-// the blog's folder page
-.page-listing ul.section-ul {
-  border-top: 1px solid var(--lightgray);
-}
-
-.page-listing li.section-li {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--lightgray);
-
-  .section h3 a {
-    font-family: var(--headerFont);
-    font-weight: 550;
-    font-size: 1.2rem;
-  }
-
-  .meta {
-    color: var(--gray);
-  }
 }
 
 // a word with a remark (<span title="…">) or a photo (.side-photo), shown in
@@ -337,107 +272,9 @@ article .side-photo:not(:has(> a)) {
   }
 }
 
-// the surf behind the home page (islands/backdrop.ts): fixed under everything,
-// fading in once it has a frame
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.9s cubic-bezier(0.32, 0.72, 0, 1);
-
-  &[data-on="true"] {
-    opacity: 1;
-  }
-
-  .theme-switching & {
-    transition: none;
-  }
-}
-
-// the clip only feeds the canvas, but stays laid out so every browser keeps
-// decoding it
-.backdrop-source {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.island[data-island="backdrop"] {
-  display: none;
-}
-
 // the site's mark, "ic" (components/Mark.astro), in the ink
 .garden-mark path {
   fill: var(--dark);
-}
-
-// the theme toggle shows emoji too, to match the surf's 🌊: ☀️ by day, 🌙 by
-// night (Basalt's own glyphs are hidden, its button and script are kept)
-.darkmode {
-  > svg {
-    display: none !important;
-  }
-
-  &::before {
-    content: "☀️";
-    font: 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  }
-
-  :root[saved-theme="dark"] &::before {
-    content: "🌙";
-  }
-}
-
-// its switch, beside the theme toggle (components/Darkmode.astro): Basalt's
-// ghost icon button, holding a 🌊 that greys out while it's off
-.surf-toggle {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--darkgray);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-
-  &:hover {
-    color: var(--dark);
-    background: var(--highlight);
-  }
-
-  &:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--tertiary) 55%, transparent);
-    outline-offset: 2px;
-  }
-
-  .surf-glyph {
-    font: 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-    transition:
-      filter 0.2s ease,
-      opacity 0.2s ease;
-  }
-
-  &[aria-pressed="false"] .surf-glyph {
-    filter: grayscale(1);
-    opacity: 0.45;
-  }
-
-  .theme-switching & {
-    transition: none;
-  }
 }
 
 // the library
@@ -518,38 +355,182 @@ article [data-secondary] {
   font-size: 0.9rem;
 }
 
-// ---------- graph and footer ----------
-
 .graph-view {
   --graph-node: var(--gray);
   --graph-accent: var(--tertiary);
 }
 
-.garden-footer {
-  margin-top: 2rem;
-  color: var(--gray);
-  font-size: 0.9rem;
+// ---------- the bar ----------
 
-  p {
-    margin: 0.4rem 0;
-    color: var(--darkgray);
+$bar: #1739ea;
+$barHeight: 3rem;
+
+// no drawer: the note and its margin take the whole width, under the bar
+html .page > #quartz-body {
+  --nav-width: 0px;
+  padding-top: $barHeight;
+}
+
+html .page > #quartz-body .page-header {
+  margin-top: 2.5rem;
+}
+
+html {
+  scroll-padding-top: calc(#{$barHeight} + 1rem);
+}
+
+.crumbbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: $barHeight;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+  background: $bar;
+  color: #fff;
+
+  ol {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--titleFont);
+    white-space: nowrap;
   }
 
-  // the credit's links and the socials are links, as anywhere else on the page
+  li {
+    display: flex;
+    min-width: 0;
+  }
+
+  li + li::before {
+    content: "/";
+    margin: 0 0.6rem;
+    color: #fff;
+    opacity: 0.55;
+  }
+
+  // the trail gives way from the root's end, so the page's own crumb stays
+  li:not(:last-child) {
+    flex-shrink: 1;
+  }
+
   a {
-    color: var(--secondary);
-    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #fff;
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0.8;
 
     &:hover {
-      color: var(--tertiary);
+      color: #fff;
+      opacity: 1;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  a[aria-current="page"] {
+    font-weight: 600;
+    opacity: 1;
+  }
+}
+
+// Basalt's own list of a folder's notes: the index below draws it
+.page-listing {
+  display: none;
+}
+
+// ---------- the index ----------
+
+// Basalt's footer is a ruled line of links; this one holds the index first
+footer.garden-foot {
+  margin: 0 0 3rem;
+  padding: 0;
+  border: none;
+  color: var(--darkgray);
+  font-size: 1rem;
+}
+
+.site-index {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--lightgray);
+  padding-top: 1rem;
+
+  ul {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 0.35rem 0;
+  }
+
+  // what's under a folder hangs from it, on a rule
+  li > ul {
+    margin: 0.3rem 0 0 0.3rem;
+    padding-left: 1rem;
+    border-left: 1px solid var(--lightgray);
+  }
+
+  a {
+    font-family: var(--headerFont);
+    font-size: 1.1rem;
+    font-weight: 550;
+    color: var(--dark);
+
+    &:hover {
+      color: var(--secondary);
+    }
+  }
+
+  li.folder > a::after {
+    content: "/";
+    color: var(--secondary);
+    margin-left: 0.1em;
+  }
+
+  time {
+    margin-left: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--gray);
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    margin: 0.1rem 0 0;
+    font-size: 0.95rem;
+    color: var(--gray);
+  }
+}
+
+// ---------- footer ----------
+
+.garden-footer {
+  margin-top: 3rem;
+  font-size: 0.9rem;
+
+  a {
+    color: var(--gray);
+    font-weight: 500;
+
+    &:hover {
+      color: var(--secondary);
     }
   }
 
   ul {
     display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 1.2rem;
     padding: 0;
-    margin: 0.4rem 0;
+    margin: 0;
     list-style: none;
   }
 }
@@ -557,14 +538,6 @@ article [data-secondary] {
 // ---------- phones ----------
 
 @media all and (max-width: 800px) {
-  .page-title {
-    font-size: 1.35rem;
-  }
-
-  .search > .search-button {
-    min-width: 0;
-  }
-
   h1.article-title {
     font-size: 2.1rem;
   }

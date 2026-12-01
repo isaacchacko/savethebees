@@ -28,26 +28,26 @@
   "theme": {
     "colors": {
       "lightMode": {
-        "light": "#f5eedd",
-        "lightgray": "#e3d9c0",
-        "gray": "#9a8e76",
-        "darkgray": "#2d4673",
-        "dark": "#16294e",
-        "secondary": "#284d78",
-        "tertiary": "#c8482b",
-        "highlight": "#c8482b1a",
-        "textHighlight": "#f4c84b88"
+        "light": "#ffffff",
+        "lightgray": "#e3e7f4",
+        "gray": "#7d849e",
+        "darkgray": "#333b58",
+        "dark": "#172249",
+        "secondary": "#1739ea",
+        "tertiary": "#1739ea",
+        "highlight": "#1739ea12",
+        "textHighlight": "#d7dfff"
       },
       "darkMode": {
-        "light": "#06182f",
-        "lightgray": "#122845",
-        "gray": "#7191b8",
-        "darkgray": "#caddf4",
-        "dark": "#eef4fc",
-        "secondary": "#8fb9de",
-        "tertiary": "#e0552f",
-        "highlight": "#e0552f24",
-        "textHighlight": "#c9542f55"
+        "light": "#0b1030",
+        "lightgray": "#1e2856",
+        "gray": "#8890b6",
+        "darkgray": "#d3d9f2",
+        "dark": "#f3f5ff",
+        "secondary": "#93a5ff",
+        "tertiary": "#93a5ff",
+        "highlight": "#93a5ff1f",
+        "textHighlight": "#1739ea99"
       }
     },
     "bullets": "hexagon",
@@ -58,7 +58,9 @@
       "rootName": "Home"
     },
     "components": {
-      "meta": "dated"
+      "meta": "dated",
+      "breadcrumbs": false,
+      "search": false
     },
     "explorer": {
       "folderDefaultState": "open",

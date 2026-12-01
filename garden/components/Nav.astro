@@ -1,0 +1,34 @@
+---
+// The garden's navbar, in place of Basalt's drawer: a bar across the top that
+// is only the page's breadcrumbs.
+import { ancestry, hrefOf, type TreeNode } from "@basalt/layouts/notes"
+import type { LayoutConfig } from "@basalt/lib/config"
+
+interface Props {
+  title: string
+  root: TreeNode
+  current: string
+  layout: LayoutConfig
+}
+const { root, current, layout } = Astro.props
+const trail = ancestry(root, current.startsWith("tags/") || current === "404" ? "" : current)
+const crumbs = trail.map((n, i) => ({ name: i === 0 ? layout.breadcrumbs.rootName : n.name, href: hrefOf(n.slug || "index") }))
+---
+
+<nav class="crumbbar" aria-label="breadcrumbs">
+  <ol>
+    {
+      crumbs.map((c, i) =>
+        i === crumbs.length - 1 ? (
+          <li>
+            <a href={c.href} aria-current="page">{c.name}</a>
+          </li>
+        ) : (
+          <li>
+            <a href={c.href}>{c.name}</a>
+          </li>
+        ),
+      )
+    }
+  </ol>
+</nav>

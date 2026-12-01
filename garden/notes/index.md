@@ -9,10 +9,6 @@ CS/math at [A&M](https://aggier.ing) + founding eng at <span class="side-photo">
 
 I love to yap! Reach me at <copy>isaac.chacko05@gmail.com</copy>
 
-## Recent writing
-
-<note-list folder="blog" limit="4"></note-list>
-
 ## Subdomains
 
 - [Graph](https://graph.isaacchacko.com): pretty graphs, quickly
