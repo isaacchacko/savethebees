@@ -25,11 +25,15 @@ export default function Choose({ label, options }: { label: string; options: { t
     else url.searchParams.set(key, slug(options[i].title))
     history.replaceState(history.state, "", url)
   }
+  // picks the kept option as the page is parsed, before it's drawn, so a
+  // reload doesn't show the first one for a moment
+  const early = `(()=>{const r=document.getElementById(${JSON.stringify(`choose-${key}`)}),v=new URLSearchParams(location.search).get(${JSON.stringify(key)}),s=[...r.querySelectorAll(":scope>section")],i=s.findIndex(x=>x.dataset.option===v);if(i>0){s.forEach((x,j)=>x.hidden=j!==i);r.querySelector("select").value=i}})()`
+
   return (
-    <>
+    <div id={`choose-${key}`} className="choose-root">
       <label className="choose">
         {label}:{" "}
-        <select value={chosen} onChange={(e) => choose(Number(e.target.value))}>
+        <select value={chosen} onChange={(e) => choose(Number(e.target.value))} suppressHydrationWarning>
           {options.map((o, i) => (
             <option key={o.title} value={i}>
               {o.title}
@@ -38,10 +42,11 @@ export default function Choose({ label, options }: { label: string; options: { t
         </select>
       </label>
       {options.map((o, i) => (
-        <section key={o.title} aria-label={o.title} hidden={i !== chosen}>
+        <section key={o.title} aria-label={o.title} data-option={slug(o.title)} hidden={i !== chosen} suppressHydrationWarning>
           {o.content}
         </section>
       ))}
-    </>
+      <script dangerouslySetInnerHTML={{ __html: early }} />
+    </div>
   )
 }

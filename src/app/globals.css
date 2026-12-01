@@ -501,6 +501,10 @@ article:has(.choose) .footnotes {
   order: 1;
 }
 
+.choose-root {
+  display: contents;
+}
+
 .choose {
   display: block;
   margin: 0 0 1em;

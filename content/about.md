@@ -30,11 +30,9 @@ There isn't enough time in the world, so we have to be more intentional with how
 
 We exist to create, not consume, but consuming itself isn't the enemy. Blind consumption is, and doomscrolling is the worst of it, where you keep going until you feel sick.
 
-Intentional consumption is good. Know what you're taking in and why.
+Intentional consumption, on the other hand, is good. For me, being intentional looks like setting goals and using my calendar religiously.
 
-For me, being intentional looks like setting goals and using my calendar religiously.
-
-I'm not perfect at this. I still consume too much. But striving and trying beats not trying at all, ykwim.
+I'm not perfect at this and still consume too much, but striving and trying beats not trying at all, ykwim.
 
 ## Trains
 

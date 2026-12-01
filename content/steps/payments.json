@@ -128,7 +128,7 @@
   },
   {
     "title": "Cost",
-    "text": "An order is paid when its payments add up to its total. Every check is a sum now instead of a single read, and that's worth it.",
+    "text": "An order is paid when its payments add up to its total, which means a sum on every check instead of a single read. That's a fair price for never losing the history.",
     "tables": [
       {
         "name": "orders",
@@ -175,7 +175,7 @@
   },
   {
     "title": "Reduction",
-    "text": "Both reduce the same ask. v1 stored the answer and lost how it got there. v2 stores how it got there and works out the answer.",
+    "text": "Both designs reduce the same question. v1 stores only the answer, so the history behind it is gone, while v2 stores the history and works the answer out from it.",
     "reductions": [
       {
         "name": "v1",
