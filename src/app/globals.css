@@ -488,3 +488,35 @@ article .footnotes h2 {
     position: static;
   }
 }
+
+/* ---------- a dropdown that picks which section shows ---------- */
+
+.choose {
+  display: block;
+  margin: 0 0 1.5rem;
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.choose select {
+  appearance: none;
+  padding: 0.05em 1.4em 0.05em 0.4em;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: var(--blue)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")
+    right 0.4em center / 0.6em no-repeat;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.choose select:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.choose option {
+  background: #fff;
+  color: #000;
+}

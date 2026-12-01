@@ -4,6 +4,7 @@ import { Fragment } from "react"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import Albums from "./Albums"
+import Choose from "./Choose"
 import Clip from "./Clip"
 import NowPlaying from "./NowPlaying"
 
@@ -26,13 +27,31 @@ function iconOf(href?: string): string | undefined {
   }
 }
 
+const DIRECTIVE = /^::([\w-]+)(?: +(.+))?$/m
+
 /**
- * A page's markdown, with its `::name` lines swapped for BLOCKS.
+ * A page's markdown, with its `::name` lines swapped for BLOCKS. `::choose
+ * <label>` makes the `## sections` after it a dropdown, one shown at a time.
  */
 export default function Prose({ children }: { children: string }) {
-  return children.split(/^::([\w-]+)$/m).map((part, i) =>
-    i % 2 ? <Fragment key={i}>{BLOCKS[part]?.()}</Fragment> : part.trim() && <Text key={i}>{part}</Text>,
-  )
+  const parts = children.split(DIRECTIVE)
+  const out = [<Text key={0}>{parts[0]}</Text>]
+  for (let i = 1; i < parts.length; i += 3) {
+    const [name, arg, after] = [parts[i], parts[i + 1], parts[i + 2]]
+    if (name === "choose") {
+      out.push(<Choose key={i} label={arg} options={sections(after)} />)
+      continue
+    }
+    out.push(<Fragment key={i}>{BLOCKS[name]?.()}</Fragment>, <Text key={i + 2}>{after}</Text>)
+  }
+  return out
+}
+
+function sections(md: string) {
+  const parts = md.split(/^## +(.+)$/m)
+  const options = []
+  for (let i = 1; i < parts.length; i += 2) options.push({ title: parts[i].trim(), content: <Text>{parts[i + 1]}</Text> })
+  return options
 }
 
 /**
@@ -41,6 +60,7 @@ export default function Prose({ children }: { children: string }) {
  * and an .mp4 one plays muted on a loop, with a sound toggle.
  */
 function Text({ children }: { children: string }) {
+  if (!children.trim()) return null
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
