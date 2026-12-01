@@ -1,5 +1,5 @@
 ---
-order: running, blog, music, about, now
+order: running, blog, music, about, now, selfhosting
 ---
 
 # Isaac Chacko
