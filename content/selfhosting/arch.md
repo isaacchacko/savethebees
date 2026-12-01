@@ -1,6 +1,6 @@
 # Arch Linux
 
-A snapshot of the rice I ran on cleopatra before it became a server. A fond part of me.
+A snapshot of the rice I ran on cleopatra before it became a server.
 
 ![My rice, in motion](/selfhosting/rice.mp4)
 

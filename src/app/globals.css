@@ -455,14 +455,15 @@ article .footnotes h2 {
   position: absolute;
   right: 8px;
   bottom: 8px;
-  padding: 0.2em 0.6em;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 2px solid #fff;
   border-radius: 0;
   background: var(--blue);
   color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
 }
 
