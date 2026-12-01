@@ -46,4 +46,6 @@ Ever since high school public forum debate, I've loved high-speed rail. China op
 
 Trains are good for the planet, and they're the people's transport. A train moves a lot of people for a fraction of the emissions of driving or flying, and it doesn't care whether you can afford a car, insurance and gas. Car culture makes getting around something you have to buy into, and the people who can't afford it are the ones who get stuck.
 
+California is a great step forward, though. BART gets me around the Bay without a car, and the state's high-speed rail line is actually under construction in the Central Valley, slow as it's going.
+
 My goal is to modernize American rail, freight and passenger both. The dream is a Cannonball Run by rail: New York to LA, sea to shining sea. Amtrak does it today in about three days with a change in Chicago. At high-speed rail speeds, it'd take well under one.
