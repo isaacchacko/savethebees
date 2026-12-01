@@ -1,21 +1,9 @@
 :root {
-  --bar: #1739ea;
-  --paper: #ffffff;
-  --ink: #172249;
-  --muted: #7d849e;
-  --rule: #e3e7f4;
-  --link: #1739ea;
+  --blue: #1739ea;
+  --ink: #ffffff;
+  --muted: #ffffffb3;
+  --rule: #ffffff40;
   --bar-height: 3rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0b1030;
-    --ink: #f3f5ff;
-    --muted: #8890b6;
-    --rule: #1e2856;
-    --link: #93a5ff;
-  }
 }
 
 * {
@@ -28,13 +16,14 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--blue);
   color: var(--ink);
-  font: 17px/1.65 "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.65;
 }
 
 a {
-  color: var(--link);
+  color: var(--ink);
 }
 
 .crumbbar {
@@ -45,7 +34,8 @@ a {
   display: flex;
   align-items: center;
   padding: 0 clamp(1rem, 4vw, 2.5rem);
-  background: var(--bar);
+  background: var(--blue);
+  border-bottom: 1px solid var(--rule);
 }
 
 .crumbbar ol {
@@ -102,6 +92,8 @@ main {
 h1 {
   margin: 0 0 1rem;
   font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
@@ -135,5 +127,6 @@ h1 {
 }
 
 .index a:hover {
-  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
