@@ -293,3 +293,149 @@ article ul {
 article li {
   margin: 0.25em 0;
 }
+
+/* ---------- music ---------- */
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 64px;
+  margin: 0 0 2rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.now-playing img {
+  flex: none;
+}
+
+.now-playing > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.now-playing-label {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+a.now-playing:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* square covers, edge to edge, each leaning toward the pointer */
+.albums {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 6px;
+  perspective: 700px;
+}
+
+.album {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.album:hover {
+  z-index: 1;
+  transition-duration: 0.08s;
+}
+
+.album img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-name {
+  position: absolute;
+  inset: auto 0 0;
+  display: none;
+  padding: 0.35em 0.45em;
+  background: #000000c0;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.album-name strong {
+  display: block;
+}
+
+.album:hover .album-name,
+.album:focus-visible .album-name {
+  display: block;
+}
+
+.album:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* a cover with a clip says so in its corner, and while it plays, its edge */
+button.album::after {
+  content: "♪";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 5px;
+  background: #000000a0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.album[data-clip="playing"] {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+.album[data-clip="playing"]::after {
+  background: #fff;
+  color: var(--blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album {
+    transform: none;
+  }
+}
+
+/* ---------- 404 ---------- */
+
+/* the 501 window, set in the page rather than over it; its × goes home */
+.construction.missing {
+  position: static;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.construction-bar a {
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.construction-bar a:hover,
+.construction-bar a:focus-visible {
+  outline: none;
+  background: #fff;
+  color: var(--blue);
+}

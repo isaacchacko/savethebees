@@ -1,9 +1,18 @@
 import fs from "fs"
 import path from "path"
+import { Fragment } from "react"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import Albums from "./Albums"
+import NowPlaying from "./NowPlaying"
 
 const PUBLIC = path.join(process.cwd(), "public")
+
+/** What a line of its own like `::albums` puts in a page. */
+const BLOCKS: Record<string, () => React.ReactNode> = {
+  "now-playing": () => <NowPlaying />,
+  albums: () => <Albums albums={JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "music.json"), "utf8")).albums} />,
+}
 
 /** public/icons/<host>.png for a link's host, or its parent domain's (nas.ugreen.com → ugreen.com). */
 function iconOf(href?: string): string | undefined {
@@ -15,10 +24,19 @@ function iconOf(href?: string): string | undefined {
 }
 
 /**
- * A page's markdown. A link to a site with an icon in public/icons shows it
- * first; a local .svg image is drawn inline, so it takes the page's type and colour.
+ * A page's markdown, with its `::name` lines swapped for BLOCKS.
  */
 export default function Prose({ children }: { children: string }) {
+  return children.split(/^::([\w-]+)$/m).map((part, i) =>
+    i % 2 ? <Fragment key={i}>{BLOCKS[part]?.()}</Fragment> : part.trim() && <Text key={i}>{part}</Text>,
+  )
+}
+
+/**
+ * Markdown. A link to a site with an icon in public/icons shows it first; a
+ * local .svg image is drawn inline, so it takes the page's type and colour.
+ */
+function Text({ children }: { children: string }) {
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}

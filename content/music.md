@@ -1,5 +1,5 @@
----
-status: under construction
----
-
 # Music
+
+::now-playing
+
+::albums

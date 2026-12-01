@@ -8,6 +8,8 @@
     "start": "next start"
   },
   "dependencies": {
+    "@microfleet/ioredis-lock": "^6.0.1",
+    "ioredis": "^5.11.1",
     "next": "^15.5.27",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
