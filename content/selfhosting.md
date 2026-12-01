@@ -23,9 +23,5 @@ cleopatra reboots on its own: TPM disk unlock, hardware watchdog.
 - **Notes sync**: [Obsidian](https://obsidian.md) LiveSync on [CouchDB](https://couchdb.apache.org)
 - **Mail**: [Postfix](https://www.postfix.org), [Dovecot](https://www.dovecot.org), [Rspamd](https://rspamd.com), [ClamAV](https://www.clamav.net)
 - **Remote desktop**: [FreeRDP](https://www.freerdp.com)
-- **mallory**: Status page for the network. Mine.
-- **Tibbers**: Voice agent that calls my phone, over [Telnyx](https://telnyx.com). Mine.
-- **seats**: Watches TAMU class seats, registers when one opens. Mine.
-- **im**: Private page for my goals and streaks. Mine.
-- **Watchers**: Power, battery and WiFi events, sent to ntfy. Mine.
-- **Agents**: Hosts for my coding agents.
+- **mallory**: A status page for the network, written by me.
+- **Tibbers**: A voice agent I built that calls my phone, over [Telnyx](https://telnyx.com).
