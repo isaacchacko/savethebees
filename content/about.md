@@ -26,7 +26,7 @@ I could be wrong, we'll see lol.
 
 ## Intentions
 
-There isn't enough time in the world to live on autopilot. We don't exist to consume more than we create, and doomscrolling is the worst of it, taking in whatever comes next until you feel sick. Consumption itself isn't the problem, though. Reading, watching and listening are great when you picked them on purpose; it's the blind kind that eats your time.
+There isn't enough time in the world to live on autopilot. We exist to create, not to consume, yet we doomscroll passively until our mental mouths are full, til our mental stomachs are sick. Consumption itself isn't the problem, though. Reading, watching and listening are great when you picked them on purpose; it's the blind kind that eats your time.
 
 So I try to be intentional, which in practice means setting goals and running my life off my calendar, religiously.
 
