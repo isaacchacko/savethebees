@@ -3,6 +3,7 @@ import path from "path"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import Albums from "./Albums"
+import Carousel from "./Carousel"
 import Choose from "./Choose"
 import Steps from "./Steps"
 import Clip from "./Clip"
@@ -37,7 +38,8 @@ type Notes = Map<string, { text: string; home: string }>
  * A page's markdown, with its `::name` lines swapped for BLOCKS. `::choose
  * <label>` makes the `## sections` after it, to the end, a dropdown, one shown
  * at a time. `::details <summary>` folds what follows, up to `::end`, under
- * its summary, closed. `::steps <name>` walks through data/steps/<name>.json.
+ * its summary, closed. `::carousel` shows the `### slides` after it, up to
+ * `::end`, one at a time. `::steps <name>` walks through data/steps/<name>.json.
  *
  * A footnote is listed at the foot of the section it's written under, so it
  * comes and goes with that section; a reference to it can be anywhere.
@@ -78,6 +80,19 @@ function Body({ children, notes }: { children: string; notes: Notes }) {
         {before}
         <Steps steps={steps} />
         <Body notes={notes}>{rest}</Body>
+      </>
+    )
+  }
+  if (name === "carousel") {
+    const end = rest.search(/^::end$/m)
+    const parts = (end === -1 ? rest : rest.slice(0, end)).split(/^### +(.+)$/m)
+    const slides = []
+    for (let i = 1; i < parts.length; i += 2) slides.push({ title: parts[i].trim(), content: <Body notes={notes}>{parts[i + 1]}</Body> })
+    return (
+      <>
+        {before}
+        <Carousel slides={slides} />
+        {end !== -1 && <Body notes={notes}>{rest.slice(end + "::end".length)}</Body>}
       </>
     )
   }

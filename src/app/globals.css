@@ -528,16 +528,16 @@ article .footnotes h2 {
   margin-bottom: 0;
 }
 
-/* ---------- a walk through steps ---------- */
+/* ---------- a walk through steps, and a carousel: ‹ title › ---------- */
 
-.steps-head {
+.pager {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.steps-head button {
+.pager button {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -553,22 +553,22 @@ article .footnotes h2 {
   cursor: pointer;
 }
 
-.steps-head button:hover:not(:disabled) {
+.pager button:hover:not(:disabled) {
   background: #fff;
   color: var(--blue);
 }
 
-.steps-head button:disabled {
+.pager button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-.steps-head span {
+.pager span {
   color: var(--muted);
   font-size: 0.85em;
 }
 
-.steps-head strong {
+.pager strong {
   color: #fff;
   font-size: 1.15em;
 }
@@ -663,6 +663,22 @@ article .footnotes h2 {
   font-weight: 600;
 }
 
+/* a map shows whole, at its own shape, on its own paper; maps stack, full width */
+.shot img[src*="map"] {
+  aspect-ratio: auto;
+  height: auto;
+  object-fit: contain;
+  background: #fff;
+}
+
+.carousel {
+  margin: 1.5rem 0;
+}
+
+.carousel .slide > p {
+  margin: 0.75rem 0 0;
+}
+
 /* two photos in one paragraph: side by side, to compare */
 article p:has(> .shot ~ .shot) {
   display: grid;
@@ -670,12 +686,17 @@ article p:has(> .shot ~ .shot) {
   gap: 8px;
 }
 
+article p:has(> .shot img[src*="map"]) {
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
 /* an all-italic line right after photos is their credit */
-article p:has(> .shot) + p:has(> em:only-child) {
+article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) {
   font-size: 0.75em;
   color: var(--muted);
 }
 
-article p:has(> .shot) + p:has(> em:only-child) a {
+article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   color: var(--muted);
 }

@@ -18,7 +18,7 @@ export default function Steps({ steps }: { steps: Step[] }) {
   const step = steps[at]
   return (
     <div className="steps">
-      <div className="steps-head">
+      <div className="pager">
         <button type="button" aria-label="previous" disabled={at === 0} onClick={() => setAt(at - 1)}>
           <ChevronLeft />
         </button>
