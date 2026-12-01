@@ -2,8 +2,6 @@
 
 I'm an engineer from Texas A&M interested in making diegetic software experiences[^diegetic] for both devs and users.
 
-[^diegetic]: The way I use "diegetic" here is a bit unorthodox. I hear "diegetic experiences" most from videogames, where it's common for developers to use too much "yellow paint" to explicitly indicate to the player what to do, rather than having the game explain itself naturally. In the same vein, I like writing experiences that are intuitive to use, and systems that are intuitive to develop next to and on top of: self-commenting code, self-healing user experiences, breadcrumbing, etc. For example, a simple, concise feature vocabulary tends to lead to simple, concise features.
-
 ::choose I care about
 
 ## Software
@@ -24,6 +22,8 @@ AI writes a lot of my code now, and eventually it'll be able to do just about an
 
 I could be wrong, we'll see lol.
 
+[^diegetic]: The way I use "diegetic" here is a bit unorthodox. I hear "diegetic experiences" most from videogames, where it's common for developers to use too much "yellow paint" to explicitly indicate to the player what to do, rather than having the game explain itself naturally. In the same vein, I like writing experiences that are intuitive to use, and systems that are intuitive to develop next to and on top of: self-commenting code, self-healing user experiences, breadcrumbing, etc. For example, a simple, concise feature vocabulary tends to lead to simple, concise features.
+
 ## Intentions
 
 There isn't enough time in the world to live on autopilot. We exist to create, not to consume, yet we doomscroll passively until our mental mouths are full, til our mental stomachs are sick. Of course, I'm not saying to not *consume*, but to just consume intentionally. Hell, maybe even block out your doomscrolling time, see how that goes.
@@ -37,6 +37,12 @@ I'm not perfect at it. I still consume way too much, and I struggle even more wi
 ## Trains
 
 Ever since high school public forum debate, I've loved high-speed rail. China opened its first high-speed line in 2008, and in less than two decades it built more than 45,000 km of it, more than the rest of the world combined. Beijing to Shanghai takes about four and a half hours by train, city center to city center, and most of its freight runs on electrified track too. Meanwhile we're still stuck choosing between a car and a plane, our fastest train averages well under 100 mph between New York and DC, and almost none of our track is electrified, freight or passenger.
+
+![A Fuxing CR400AF high-speed train](/about/fuxing.jpg "China: Fuxing CR400AF, 217 mph") ![An Amtrak Acela train](/about/acela.jpg "US: Acela, 150 mph")
+
+![The platform at Beijing South station](/about/beijing-south.jpg "China: Beijing South station") ![Track 21 at New York Penn Station](/about/penn-station.jpg "US: New York Penn Station")
+
+*Photos from Wikimedia Commons: [Fuxing](https://commons.wikimedia.org/wiki/File:CR400AF_Fuxing_EMU.jpg) by Samson Ng, CC BY-SA 4.0; [Acela](https://commons.wikimedia.org/wiki/File:Amtrak_Acela_Express_train_2275_approaching_Readville_station_March_2025_1.jpg) by 4300streetcar, CC BY 4.0; [Beijing South](https://commons.wikimedia.org/wiki/File:Platform_12-13_at_Beijing_South_Railway_Station_20230920.jpg) by 颐园居, CC BY-SA 4.0; [Penn Station](https://commons.wikimedia.org/wiki/File:Track_21_New_York_Penn_Station.jpg) by Bonnachoven, CC0.*
 
 Trains are good for the planet, and they're the people's transport. A train moves a lot of people for a fraction of the emissions of driving or flying, and it doesn't care whether you can afford a car, insurance and gas. Car culture makes getting around something you have to buy into, and the people who can't afford it are the ones who get stuck.
 

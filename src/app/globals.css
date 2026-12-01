@@ -493,15 +493,6 @@ article .footnotes h2 {
 
 /* ---------- a dropdown that picks which section shows ---------- */
 
-/* footnotes come with the text before the dropdown, but belong at the foot */
-article:has(.choose) {
-  display: flex;
-  flex-direction: column;
-}
-
-article:has(.choose) .footnotes {
-  order: 1;
-}
 
 .choose-root {
   display: contents;
@@ -649,5 +640,42 @@ article:has(.choose) .footnotes {
 
 .steps-note {
   margin-top: 0.4em;
+  color: var(--muted);
+}
+
+/* ---------- photos ---------- */
+
+.shot {
+  display: block;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.shot-caption {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+/* two photos in one paragraph: side by side, to compare */
+article p:has(> .shot ~ .shot) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* an all-italic line right after photos is their credit */
+article p:has(> .shot) + p:has(> em:only-child) {
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+article p:has(> .shot) + p:has(> em:only-child) a {
   color: var(--muted);
 }
