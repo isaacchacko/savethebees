@@ -419,3 +419,30 @@ button.album::after {
   background: #fff;
   color: var(--blue);
 }
+
+/* ---------- footnotes and figures ---------- */
+
+article sup a {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+article .footnotes {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9em;
+}
+
+article .footnotes h2 {
+  display: none;
+}
+
+/* a figure's caption: the italic line right under it */
+article .diagram + em,
+article p:has(> .diagram) + p > em:only-child {
+  display: block;
+  margin-top: -0.5rem;
+  font-size: 0.9em;
+  color: var(--muted);
+}
