@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import Markdown from "react-markdown"
-import remarkGfm from "remark-gfm"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
+import Prose from "../Prose"
 
 interface Props {
   params: Promise<{ slug?: string[] }>
@@ -62,7 +61,7 @@ export default async function PageView({ params }: Props) {
         <h1>{page.title}</h1>
         {page.body && (
           <article>
-            <Markdown remarkPlugins={[remarkGfm]}>{page.body}</Markdown>
+            <Prose>{page.body}</Prose>
           </article>
         )}
         {page.children.length > 0 && (
