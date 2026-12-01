@@ -6,11 +6,11 @@ I'm an engineer from Texas A&M interested in making diegetic software experience
 
 ::choose I care about
 
-## CS
+## Software
 
 My not-so-unique take: CS is the study of solving problems. SWE is the process of solving problems. Similar yet different.
 
-In CS, solving a problem you can't solve means reducing it to a problem you can with formal proof. In SWE, real-life reductions like these are inevitably lossy, meaning that there are always tradeoffs to your abstraction, no matter how you slice or reduce your problem. That's why choosing your abstraction is the most pivotal moment in a problem/problem solver's relationship, and where I derive the most joy.
+In CS, when you can't solve a problem, you reduce it to one you can, and prove the reduction holds. In SWE, real-life reductions like these are inevitably lossy, meaning that there are always tradeoffs to your abstraction, no matter how you slice or reduce your problem. That's why choosing your abstraction is the most pivotal moment in a problem/problem solver's relationship, and where I derive the most joy.
 
 To me, striving for the perfect abstraction is striving for elegant design, where succeeding is evidence that you understood the whole problem, from the minutiae to the big picture. Experience in trying and failing to achieve elegant design is taste.
 
