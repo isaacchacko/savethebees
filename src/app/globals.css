@@ -4,6 +4,8 @@
   --muted: #ffffffb3;
   --rule: #ffffff40;
   --bar-height: 3rem;
+  /* a third of the window, but never too narrow to read on a phone */
+  --column: min(100% - 2rem, max(33.333vw, 22rem));
 }
 
 * {
@@ -33,12 +35,13 @@ a {
   height: var(--bar-height);
   display: flex;
   align-items: center;
-  padding: 0 clamp(1rem, 4vw, 2.5rem);
+  justify-content: center;
   background: var(--blue);
   border-bottom: 1px solid var(--rule);
 }
 
 .crumbbar ol {
+  width: var(--column);
   display: flex;
   min-width: 0;
   margin: 0;
@@ -84,9 +87,9 @@ a {
 }
 
 main {
-  max-width: 40rem;
+  width: var(--column);
   margin: 0 auto;
-  padding: calc(var(--bar-height) + 2.5rem) 1rem 4rem;
+  padding: calc(var(--bar-height) + 2.5rem) 0 4rem;
 }
 
 h1 {
