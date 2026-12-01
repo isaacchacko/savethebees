@@ -442,7 +442,13 @@ article .footnotes h2 {
 .clip {
   position: relative;
   display: block;
+  width: 100%;
   margin: 1.5rem 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
 }
 
 .clip video {
@@ -451,7 +457,7 @@ article .footnotes h2 {
   height: auto;
 }
 
-.clip button {
+.clip-sound {
   position: absolute;
   right: 8px;
   bottom: 8px;
@@ -467,7 +473,7 @@ article .footnotes h2 {
   cursor: pointer;
 }
 
-.clip button[aria-pressed="true"] {
+.clip[aria-pressed="true"] .clip-sound {
   background: #fff;
   color: var(--blue);
 }
