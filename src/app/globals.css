@@ -148,3 +148,15 @@ h3 {
   text-decoration: underline;
   text-decoration-thickness: 2px;
 }
+
+article p {
+  margin: 0 0 1em;
+}
+
+article a {
+  text-underline-offset: 3px;
+}
+
+article a:hover {
+  text-decoration-thickness: 2px;
+}
