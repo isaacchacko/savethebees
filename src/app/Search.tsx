@@ -127,6 +127,11 @@ export default function Search() {
           if (e.key === "Escape") {
             e.preventDefault()
             close()
+          } else if (e.key === "Backspace" && e.metaKey) {
+            // clears the query here rather than trusting every browser to
+            e.preventDefault()
+            setQuery("")
+            setChosen(0)
           } else if (e.key === "ArrowDown") {
             e.preventDefault()
             setChosen((c) => Math.min(c + 1, results.length - 1))
