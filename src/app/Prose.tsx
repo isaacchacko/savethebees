@@ -1,5 +1,6 @@
 import fs from "fs"
 import path from "path"
+import Link from "next/link"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import Albums from "./Albums"
@@ -144,6 +145,13 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
       components={{
         section: ({ node, ...props }) => (props.className?.includes("footnotes") ? null : <section {...props} />),
         a: ({ node, href, children, ...rest }) => {
+          if (href?.startsWith("/") && !/\.\w+$/.test(href.split("#")[0])) {
+            return (
+              <Link {...rest} href={href}>
+                {children}
+              </Link>
+            )
+          }
           const icon = iconOf(href)
           return (
             <a {...rest} href={href} className={icon ? "with-icon" : rest.className}>

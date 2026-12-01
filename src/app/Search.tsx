@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { External } from "./glyphs"
+import { go as goTo } from "./steer"
 
 export interface Entry {
   href: string
@@ -47,6 +48,8 @@ export default function Search({ entries }: { entries: Entry[] }) {
   const [chosen, setChosen] = useState(0)
   const pointer = useRef<{ x: number; y: number }>()
   const input = useRef<HTMLInputElement>(null)
+  const open = useRef(false)
+  open.current = !!at
 
   useEffect(() => {
     const move = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY })
@@ -55,6 +58,12 @@ export default function Search({ entries }: { entries: Entry[] }) {
       if (e.key.length !== 1 || e.key === " " || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]")) return
       e.preventDefault()
+      // open but not yet focused: the key belongs to the query
+      if (open.current) {
+        setQuery((q) => q + e.key)
+        input.current?.focus()
+        return
+      }
       const p = pointer.current ?? { x: innerWidth / 2 - WIDTH / 2, y: innerHeight / 3 }
       setAt({
         x: Math.max(8, Math.min(p.x, innerWidth - Math.min(WIDTH, innerWidth - 16) - 8)),
@@ -91,7 +100,7 @@ export default function Search({ entries }: { entries: Entry[] }) {
     close()
     if (r.unbuilt) document.dispatchEvent(new CustomEvent("construction", { detail: { path: r.href, x, y } }))
     else if (r.external) r.href.startsWith("mailto:") ? (location.href = r.href) : window.open(r.href, "_blank", "noopener")
-    else location.href = r.href
+    else goTo(r.href)
   }
 
   return (
@@ -138,7 +147,7 @@ export default function Search({ entries }: { entries: Entry[] }) {
                 rel={r.external ? "noopener noreferrer" : undefined}
                 onClick={(e) => {
                   if (r.external) return close()
-                  if (!r.unbuilt || e.metaKey || e.ctrlKey || e.shiftKey) return
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return
                   e.preventDefault()
                   go(r, e.clientX, e.clientY)
                 }}

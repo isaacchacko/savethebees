@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
 import Prose from "../Prose"
@@ -24,9 +25,9 @@ function Tree({ page }: { page: Page }) {
     <ul>
       {pages.map((p) => (
         <li key={hrefOf(p)}>
-          <a href={hrefOf(p)} data-construction={p.status === "under construction" ? "" : undefined}>
+          <Link href={hrefOf(p)} data-construction={p.status === "under construction" ? "" : undefined}>
             {p.slug.at(-1)}
-          </a>
+          </Link>
           {p.children.length > 0 && branches(p.children)}
         </li>
       ))}
@@ -34,7 +35,7 @@ function Tree({ page }: { page: Page }) {
   )
   return (
     <div className="tree">
-      <a href={hrefOf(page)}>{page.slug.at(-1) ?? "isaacchacko.com"}</a>
+      <Link href={hrefOf(page)}>{page.slug.at(-1) ?? "isaacchacko.com"}</Link>
       {branches(page.children)}
     </div>
   )
@@ -50,9 +51,9 @@ export default async function PageView({ params }: Props) {
         <ol>
           {pages.map((p, i) => (
             <li key={hrefOf(p)}>
-              <a href={hrefOf(p)} aria-current={i === pages.length - 1 ? "page" : undefined}>
+              <Link href={hrefOf(p)} aria-current={i === pages.length - 1 ? "page" : undefined}>
                 {i === 0 ? "Home" : p.title}
-              </a>
+              </Link>
             </li>
           ))}
         </ol>

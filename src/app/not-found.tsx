@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import Missing from "./Missing"
 
 export const metadata: Metadata = { title: "404 · Isaac Chacko" }
@@ -10,7 +11,7 @@ export default function NotFound() {
       <nav className="crumbbar" aria-label="breadcrumbs">
         <ol>
           <li>
-            <a href="/">Home</a>
+            <Link href="/">Home</Link>
           </li>
           <li>
             <a aria-current="page">404</a>

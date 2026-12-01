@@ -1,6 +1,7 @@
 "use client"
 
 import { Cross } from "./glyphs"
+import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 interface Win {
@@ -25,15 +26,13 @@ export default function Construction({ paths }: { paths: string[] }) {
   const next = useRef(0)
   const open = useRef(0)
   open.current = wins.length
+  const pathname = usePathname()
 
   useEffect(() => {
     const bad = new Set(paths)
     const target = (e: Event) => {
       const a = (e.target as Element).closest?.("main a[href]") as HTMLAnchorElement | null
       return a && a.origin === location.origin && bad.has(a.pathname) ? a : null
-    }
-    for (const a of document.querySelectorAll<HTMLAnchorElement>("main a[href]")) {
-      if (a.origin === location.origin && bad.has(a.pathname)) a.dataset.construction = ""
     }
     const spawn = (path: string, px: number, py: number) =>
       setWins((w) => {
@@ -45,7 +44,9 @@ export default function Construction({ paths }: { paths: string[] }) {
     const click = (e: MouseEvent) => {
       const a = target(e)
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return
+      // caught on the way down, before a Link below would take it
       e.preventDefault()
+      e.stopPropagation()
       spawn(a.pathname, e.clientX, e.clientY)
     }
     // anything else that lands on an unbuilt page (search) asks for a window this way
@@ -59,15 +60,23 @@ export default function Construction({ paths }: { paths: string[] }) {
       e.preventDefault()
       setWins((w) => w.slice(0, -1))
     }
-    document.addEventListener("click", click)
+    document.addEventListener("click", click, true)
     document.addEventListener("keydown", key)
     document.addEventListener("construction", asked)
     return () => {
-      document.removeEventListener("click", click)
+      document.removeEventListener("click", click, true)
       document.removeEventListener("keydown", key)
       document.removeEventListener("construction", asked)
     }
   }, [paths])
+
+  // every page's links to unbuilt pages get their cone, including pages reached without a reload
+  useEffect(() => {
+    const bad = new Set(paths)
+    for (const a of document.querySelectorAll<HTMLAnchorElement>("main a[href]")) {
+      if (a.origin === location.origin && bad.has(a.pathname)) a.dataset.construction = ""
+    }
+  }, [paths, pathname])
 
   return (
     <>
