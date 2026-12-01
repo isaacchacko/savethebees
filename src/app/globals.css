@@ -12,6 +12,12 @@
   box-sizing: border-box;
 }
 
+/* selected text: neon green, the text in the page's blue */
+::selection {
+  background: #39ff14;
+  color: var(--blue);
+}
+
 html {
   scroll-padding-top: calc(var(--bar-height) + 1rem);
 }
