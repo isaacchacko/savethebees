@@ -10,6 +10,14 @@ const nextConfig: NextConfig = {
         destination: "/about/:rant",
         permanent: true,
       },
+      // pages of the old site that live somewhere else now
+      { source: "/graph", destination: "https://graph.isaacchacko.com", permanent: false },
+      { source: "/graph/:path*", destination: "https://graph.isaacchacko.com/:path*", permanent: false },
+      { source: "/arch", destination: "/selfhosting/arch", permanent: true },
+      { source: "/collections/music", destination: "/music", permanent: true },
+      { source: "/tracking", destination: "/running", permanent: true },
+      { source: "/:old(learnings|dumps)/:post*", destination: "/blog", permanent: true },
+      { source: "/blog/:post+", destination: "/blog", permanent: true },
     ]
   },
 }
