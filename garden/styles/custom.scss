@@ -543,3 +543,13 @@ footer.garden-foot {
   }
 }
 
+
+// ---------- stripped ----------
+
+// every page is its title over its index for now; what comes back is decided
+// piece by piece
+.center > article,
+.content-meta,
+.sidebar.right {
+  display: none;
+}
