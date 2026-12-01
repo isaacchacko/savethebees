@@ -438,3 +438,10 @@ article .footnotes h2 {
   display: none;
 }
 
+
+article .clip {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.5rem 0;
+}

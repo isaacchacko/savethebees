@@ -20,7 +20,7 @@ type Read = Omit<Page, "slug" | "children">
 
 /** A page's file: optional `key: value` frontmatter, then a `# title`, then its content. */
 function read(file: string, fallback: string): Read {
-  let text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
+  let text = fs.existsSync(file) ? fs.readFileSync(file, "utf8").trimStart() : ""
   const meta: Record<string, string> = {}
   const front = text.match(/^---\n([\s\S]*?)\n---\n?/)
   if (front) {

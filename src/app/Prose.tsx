@@ -34,7 +34,8 @@ export default function Prose({ children }: { children: string }) {
 
 /**
  * Markdown. A link to a site with an icon in public/icons shows it first; a
- * local .svg image is drawn inline, so it takes the page's type and colour.
+ * local .svg image is drawn inline, so it takes the page's type and colour,
+ * and an .mp4 one plays muted on a loop.
  */
 function Text({ children }: { children: string }) {
   return (
@@ -54,6 +55,9 @@ function Text({ children }: { children: string }) {
           const file = typeof src === "string" && src.startsWith("/") && src.endsWith(".svg") ? path.join(PUBLIC, src) : undefined
           if (file && fs.existsSync(file)) {
             return <span className="diagram" role="img" aria-label={alt} dangerouslySetInnerHTML={{ __html: fs.readFileSync(file, "utf8") }} />
+          }
+          if (typeof src === "string" && src.endsWith(".mp4")) {
+            return <video className="clip" src={src} aria-label={alt} autoPlay muted loop playsInline />
           }
           return <img src={typeof src === "string" ? src : undefined} alt={alt} />
         },
