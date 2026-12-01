@@ -11,6 +11,8 @@ export interface Page {
   date?: string
   /** frontmatter `order:`, the names of the pages under it that come first */
   order: string[]
+  /** frontmatter `status:`, e.g. "under construction" */
+  status?: string
   children: Page[]
 }
 
@@ -33,6 +35,7 @@ function read(file: string, fallback: string): Read {
     title: heading ? heading[1].trim() : fallback,
     body: (heading ? text.slice(heading[0].length) : text).trim(),
     date: meta.date,
+    status: meta.status,
     order: meta.order ? meta.order.split(",").map((s) => s.trim()) : [],
   }
 }

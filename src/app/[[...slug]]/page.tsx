@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
+import UnderConstruction from "../UnderConstruction"
 
 interface Props {
   params: Promise<{ slug?: string[] }>
@@ -66,6 +67,7 @@ export default async function PageView({ params }: Props) {
       </nav>
       <main>
         <h1>{page.title}</h1>
+        {page.status === "under construction" && <UnderConstruction back={hrefOf(pages.at(-2) ?? page)} />}
         {page.body && (
           <article>
             <Markdown remarkPlugins={[remarkGfm]}>{page.body}</Markdown>
