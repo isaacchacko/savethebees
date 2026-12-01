@@ -32,8 +32,8 @@ function rest(e: React.PointerEvent<HTMLElement>) {
 }
 
 /**
- * The covers, tiled. Hovering one names it; clicking one with a clip plays
- * the clip (again stops it), and one without opens it on Spotify.
+ * The covers, tiled. Clicking one with a clip plays the clip (again stops
+ * it), and one without opens it on Spotify.
  */
 export default function Albums({ albums }: { albums: Album[] }) {
   const audio = useRef<HTMLAudioElement>(null)
@@ -55,15 +55,7 @@ export default function Albums({ albums }: { albums: Album[] }) {
     <div className="albums">
       {albums.map((a) => {
         const label = `${nameOf(a)}, ${a.artist}${a.year ? `, ${a.year}` : ""}`
-        const inside = (
-          <>
-            <img src={a.cover} alt="" loading="lazy" width={200} height={200} />
-            <span className="album-name">
-              <strong>{nameOf(a)}</strong>
-              {a.artist}
-            </span>
-          </>
-        )
+        const inside = <img src={a.cover} alt="" loading="lazy" width={200} height={200} />
         return a.sound ? (
           <button
             key={a.cover}

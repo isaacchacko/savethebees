@@ -360,26 +360,6 @@ a.now-playing:hover strong {
   object-fit: cover;
 }
 
-.album-name {
-  position: absolute;
-  inset: auto 0 0;
-  display: none;
-  padding: 0.35em 0.45em;
-  background: #000000c0;
-  font-size: 12px;
-  line-height: 1.25;
-  text-align: left;
-}
-
-.album-name strong {
-  display: block;
-}
-
-.album:hover .album-name,
-.album:focus-visible .album-name {
-  display: block;
-}
-
 .album:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
