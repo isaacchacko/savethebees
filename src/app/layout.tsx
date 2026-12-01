@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Open_Sans } from "next/font/google"
 import { all, hrefOf } from "@/lib/pages"
 import Construction from "./Construction"
+import Up from "./Up"
 import "./globals.css"
 
 const openSans = Open_Sans({ subsets: ["latin"], weight: ["400", "600"] })
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Construction paths={all().filter((p) => p.status === "under construction").map(hrefOf)} />
+        <Up />
       </body>
     </html>
   )

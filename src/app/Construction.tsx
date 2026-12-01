@@ -23,6 +23,8 @@ const STEP = 24
 export default function Construction({ paths }: { paths: string[] }) {
   const [wins, setWins] = useState<Win[]>([])
   const next = useRef(0)
+  const open = useRef(0)
+  open.current = wins.length
 
   useEffect(() => {
     const bad = new Set(paths)
@@ -44,8 +46,11 @@ export default function Construction({ paths }: { paths: string[] }) {
         return [...w, { id: next.current++, path: a.pathname, x, y }]
       })
     }
+    // Esc closes the top window, if there is one, and is spent on it
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setWins((w) => w.slice(0, -1))
+      if (e.key !== "Escape" || !open.current) return
+      e.preventDefault()
+      setWins((w) => w.slice(0, -1))
     }
     document.addEventListener("click", click)
     document.addEventListener("keydown", key)
