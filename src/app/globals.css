@@ -121,31 +121,18 @@ h3 {
   border-top: 1px solid var(--rule);
 }
 
-.index ul {
+.index pre {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.index li {
-  padding: 0.3rem 0;
-}
-
-/* what's under a page hangs from it, on a rule */
-.index li > ul {
-  margin: 0.3rem 0 0 0.3rem;
-  padding-left: 1rem;
-  border-left: 1px solid var(--rule);
+  overflow-x: auto;
+  font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .index a {
   color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
+  text-underline-offset: 3px;
 }
 
 .index a:hover {
-  text-decoration: underline;
   text-decoration-thickness: 2px;
 }
 

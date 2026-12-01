@@ -1,3 +1,7 @@
+---
+order: running, blog, music, about, now
+---
+
 # Isaac Chacko
 
 I like selfhosting, being intentional, and trains.

@@ -7,13 +7,43 @@ export interface Page {
   slug: string[]
   title: string
   body: string
+  /** frontmatter `date:`, for listing newest first */
+  date?: string
+  /** frontmatter `order:`, the names of the pages under it that come first */
+  order: string[]
   children: Page[]
 }
 
-function read(file: string, fallback: string): { title: string; body: string } {
-  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
+type Read = Omit<Page, "slug" | "children">
+
+/** A page's file: optional `key: value` frontmatter, then a `# title`, then its content. */
+function read(file: string, fallback: string): Read {
+  let text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
+  const meta: Record<string, string> = {}
+  const front = text.match(/^---\n([\s\S]*?)\n---\n?/)
+  if (front) {
+    for (const line of front[1].split("\n")) {
+      const [key, ...value] = line.split(":")
+      if (value.length) meta[key.trim()] = value.join(":").trim()
+    }
+    text = text.slice(front[0].length).trimStart()
+  }
   const heading = text.match(/^#\s+(.+)\n?/)
-  return heading ? { title: heading[1].trim(), body: text.slice(heading[0].length).trim() } : { title: fallback, body: text.trim() }
+  return {
+    title: heading ? heading[1].trim() : fallback,
+    body: (heading ? text.slice(heading[0].length) : text).trim(),
+    date: meta.date,
+    order: meta.order ? meta.order.split(",").map((s) => s.trim()) : [],
+  }
+}
+
+/** The names `order` lists first, then the dated newest first, then by title. */
+function arrange(children: Page[], order: string[]): Page[] {
+  const rank = (p: Page) => {
+    const i = order.indexOf(p.slug.at(-1)!)
+    return i === -1 ? order.length : i
+  }
+  return children.sort((a, b) => rank(a) - rank(b) || (b.date ?? "").localeCompare(a.date ?? "") || a.title.localeCompare(b.title))
 }
 
 function load(dir: string, slug: string[]): Page {
@@ -26,8 +56,8 @@ function load(dir: string, slug: string[]): Page {
       children.push({ slug: [...slug, name], ...read(path.join(dir, entry.name), name), children: [] })
     }
   }
-  children.sort((a, b) => a.title.localeCompare(b.title))
-  return { slug, ...read(path.join(dir, "index.md"), slug.at(-1) ?? ""), children }
+  const own = read(path.join(dir, "index.md"), slug.at(-1) ?? "")
+  return { slug, ...own, children: arrange(children, own.order) }
 }
 
 export const root = (): Page => load(CONTENT, [])

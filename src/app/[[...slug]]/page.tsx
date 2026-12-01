@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Markdown from "react-markdown"
@@ -19,16 +20,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: pages && pages.length > 1 ? `${pages.at(-1)!.title} · Isaac Chacko` : "Isaac Chacko" }
 }
 
-function Index({ pages }: { pages: Page[] }) {
+/** What's under a page, drawn like `tree`: one line per page, by its name in the url. */
+function Tree({ page }: { page: Page }) {
+  const lines: React.ReactNode[] = [<a href={hrefOf(page)}>{page.slug.at(-1) ?? "isaacchacko.com"}</a>]
+  const walk = (pages: Page[], prefix: string) =>
+    pages.forEach((p, i) => {
+      const last = i === pages.length - 1
+      lines.push(
+        <>
+          {prefix + (last ? "└── " : "├── ")}
+          <a href={hrefOf(p)}>{p.slug.at(-1)}</a>
+        </>,
+      )
+      walk(p.children, prefix + (last ? "    " : "│   "))
+    })
+  walk(page.children, "")
   return (
-    <ul>
-      {pages.map((p) => (
-        <li key={hrefOf(p)}>
-          <a href={hrefOf(p)}>{p.title}</a>
-          {p.children.length > 0 && <Index pages={p.children} />}
-        </li>
+    <pre>
+      {lines.map((line, i) => (
+        <Fragment key={i}>
+          {line}
+          {"\n"}
+        </Fragment>
       ))}
-    </ul>
+    </pre>
   )
 }
 
@@ -58,7 +73,7 @@ export default async function PageView({ params }: Props) {
         )}
         {page.children.length > 0 && (
           <section className="index" aria-label="index">
-            <Index pages={page.children} />
+            <Tree page={page} />
           </section>
         )}
       </main>
