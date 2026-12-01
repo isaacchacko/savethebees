@@ -32,7 +32,7 @@ I share a similar gripe with embarrassment. Go make a fool of yourself! Slip, fa
 
 For me, being intentional means setting goals and running my life off my calendar, religiously.
 
-I'm not perfect at it. I still consume way too much, and I struggle even more with being chalant, but I'd rather try and fall short than not try at all.
+I'm not perfect at it. I still consume way too much, and I struggle even more with being chalant, but the goal is to make decisions so that, on net, I'm moving towards these two north stars. Better to try and fall short than not try at all.
 
 ## Trains
 
