@@ -28,7 +28,7 @@ I could be wrong, we'll see lol.
 
 There isn't enough time in the world, so we have to be more intentional with how we live.
 
-We exist to create, not consume. Consuming isn't the enemy though; blind consumption is. Doomscrolling is the worst example: consuming until you feel sick.
+We exist to create, not consume, but consuming itself isn't the enemy. Blind consumption is, and doomscrolling is the worst of it, where you keep going until you feel sick.
 
 Intentional consumption is good. Know what you're taking in and why.
 
