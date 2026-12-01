@@ -38,13 +38,12 @@ type Notes = Map<string, string>
  * `::carousel` shows the `### slides` after it, up to `::end`, one at a time.
  * `::steps <name>` walks through data/steps/<name>.json.
  *
- * Footnotes are listed at the foot of the page, under its index. A reference
- * to one on another page is `[^/path#label]`.
+ * Footnotes are listed at the foot of the page, under its index.
  */
 export default function Prose({ children, index }: { children: string; index?: React.ReactNode }) {
   const notes: Notes = new Map()
   for (const m of children.matchAll(NOTE)) notes.set(m[1], m[2])
-  const cited = new Set([...children.matchAll(/\[\^([^\]/]+)\](?!:)/g)].map((m) => m[1]))
+  const cited = new Set([...children.matchAll(/\[\^([^\]]+)\](?!:)/g)].map((m) => m[1]))
   return (
     <>
       {children.trim() && (
@@ -148,23 +147,13 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
   if (!children.trim()) return null
   // the notes it refers to ride along so the references resolve; their list is Footnotes'
   const cited = [...children.matchAll(/\[\^([^\]]+)\](?!:)/g)].map((m) => m[1]).filter((l) => notes.has(l))
-  let n = 0
-  const md =
-    children.replace(/\[\^(\/[^\]#]+)#([^\]]+)\]/g, (_, page, label) => `[${++n}](${page}#user-content-fn-${label} "footnote")`) +
-    cited.map((l) => `\n\n[^${l}]: ${notes.get(l)}`).join("")
+  const md = children + cited.map((l) => `\n\n[^${l}]: ${notes.get(l)}`).join("")
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
       components={{
         section: ({ node, ...props }) => (props.className?.includes("footnotes") ? null : <section {...props} />),
         a: ({ node, href, children, ...rest }) => {
-          if (rest.title === "footnote") {
-            return (
-              <sup>
-                <a href={href}>{children}</a>
-              </sup>
-            )
-          }
           const icon = iconOf(href)
           return (
             <a {...rest} href={href} className={icon ? "with-icon" : rest.className}>
