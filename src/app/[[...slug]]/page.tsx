@@ -4,7 +4,6 @@ import { notFound } from "next/navigation"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
-import UnderConstruction from "../UnderConstruction"
 
 interface Props {
   params: Promise<{ slug?: string[] }>
@@ -30,7 +29,9 @@ function Tree({ page }: { page: Page }) {
       lines.push(
         <>
           {prefix + (last ? "└── " : "├── ")}
-          <a href={hrefOf(p)}>{p.slug.at(-1)}</a>
+          <a href={hrefOf(p)} data-construction={p.status === "under construction" ? "" : undefined}>
+            {p.slug.at(-1)}
+          </a>
         </>,
       )
       walk(p.children, prefix + (last ? "    " : "│   "))
@@ -67,7 +68,6 @@ export default async function PageView({ params }: Props) {
       </nav>
       <main>
         <h1>{page.title}</h1>
-        {page.status === "under construction" && <UnderConstruction back={hrefOf(pages.at(-2) ?? page)} />}
         {page.body && (
           <article>
             <Markdown remarkPlugins={[remarkGfm]}>{page.body}</Markdown>

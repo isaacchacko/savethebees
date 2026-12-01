@@ -1,0 +1,83 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+
+interface Win {
+  id: number
+  path: string
+  x: number
+  y: number
+}
+
+const WIDTH = 320
+const HEIGHT = 120
+const STEP = 24
+
+/**
+ * The pages that aren't built yet: every link to one in the page gets a cone,
+ * and clicking it opens a window just below the pointer instead of going
+ * there. Each click stacks another, stepped down and right from the last;
+ * Esc or × closes the top one.
+ */
+export default function Construction({ paths }: { paths: string[] }) {
+  const [wins, setWins] = useState<Win[]>([])
+  const next = useRef(0)
+
+  useEffect(() => {
+    const bad = new Set(paths)
+    const target = (e: Event) => {
+      const a = (e.target as Element).closest?.("main a[href]") as HTMLAnchorElement | null
+      return a && a.origin === location.origin && bad.has(a.pathname) ? a : null
+    }
+    for (const a of document.querySelectorAll<HTMLAnchorElement>("main a[href]")) {
+      if (a.origin === location.origin && bad.has(a.pathname)) a.dataset.construction = ""
+    }
+    const click = (e: MouseEvent) => {
+      const a = target(e)
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return
+      e.preventDefault()
+      setWins((w) => {
+        const step = (w.length % 12) * STEP
+        const x = Math.max(8, Math.min(e.clientX + 16 + step, innerWidth - Math.min(WIDTH, innerWidth - 16) - 8))
+        const y = Math.max(8, Math.min(e.clientY + 16 + step, innerHeight - HEIGHT - 8))
+        return [...w, { id: next.current++, path: a.pathname, x, y }]
+      })
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setWins((w) => w.slice(0, -1))
+    }
+    document.addEventListener("click", click)
+    document.addEventListener("keydown", key)
+    return () => {
+      document.removeEventListener("click", click)
+      document.removeEventListener("keydown", key)
+    }
+  }, [paths])
+
+  return (
+    <>
+      {wins.map((w, i) => (
+        <div
+          key={w.id}
+          className="construction"
+          role="dialog"
+          aria-label={`${w.path} is not built yet`}
+          style={{ left: w.x, top: w.y }}
+        >
+          <div className="construction-bar">
+            <span>{w.path}</span>
+            <button
+              type="button"
+              aria-label="close"
+              autoFocus={i === wins.length - 1}
+              onClick={() => setWins((all) => all.filter((x) => x.id !== w.id))}
+            >
+              ×
+            </button>
+          </div>
+          <p>Not built yet.</p>
+        </div>
+      ))}
+    </>
+  )
+}

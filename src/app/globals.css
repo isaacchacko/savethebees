@@ -148,144 +148,61 @@ article a:hover {
   text-decoration-thickness: 2px;
 }
 
-/* ---------- the under-construction dialog, in the old Windows look ---------- */
+/* ---------- pages not built yet ---------- */
 
-.dialog {
-  --face: #c0c0c0;
-  --hi: #ffffff;
-  --lo: #808080;
-  --dark: #000000;
-  max-width: 22rem;
-  margin: 1.5rem 0;
-  padding: 3px;
-  background: var(--face);
-  color: #000;
-  font: 13px/1.35 Tahoma, Geneva, Verdana, sans-serif;
-  -webkit-font-smoothing: none;
-  box-shadow:
-    inset -1px -1px var(--dark),
-    inset 1px 1px var(--face),
-    inset -2px -2px var(--lo),
-    inset 2px 2px var(--hi),
-    6px 6px 0 #00000040;
+/* a traffic cone before every link to one */
+a[data-construction]::before {
+  content: "";
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.35em;
+  vertical-align: -0.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M6 1h4l4 12H2z' fill='%23ff6a13'/%3E%3Cpath d='M5 5h6l1 3H4zM3.4 10h9.2l.4 1.2H3z' fill='%23fff'/%3E%3Crect x='0' y='13' width='16' height='2' fill='%23ff6a13'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
-.dialog-bar {
+/* the windows it opens: the page's own blue, a white line, a hard shadow */
+.construction {
+  position: fixed;
+  z-index: 20;
+  width: min(20rem, calc(100vw - 16px));
+  background: var(--blue);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 8px 8px 0 #000;
+}
+
+.construction-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 3px 3px 3px 5px;
-  background: linear-gradient(90deg, #000080, #1084d0);
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border-bottom: 2px solid #fff;
+  font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.construction-bar button {
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: #fff;
-  font-weight: 700;
+  font: 20px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
 }
 
-.dialog-controls {
-  display: flex;
-  gap: 2px;
+.construction-bar button:hover,
+.construction-bar button:focus-visible {
+  outline: none;
+  background: #fff;
+  color: var(--blue);
 }
 
-.dialog-controls span {
-  width: 16px;
-  height: 14px;
-  display: grid;
-  place-items: center;
-  background: var(--face);
-  color: #000;
-  font: 700 11px/1 Tahoma, Geneva, sans-serif;
-  box-shadow:
-    inset -1px -1px var(--dark),
-    inset 1px 1px var(--hi),
-    inset -2px -2px var(--lo);
-}
-
-.dialog-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px 14px 10px;
-}
-
-.dialog-icon {
-  flex: none;
-}
-
-.dialog-body p {
+.construction p {
   margin: 0;
-}
-
-/* blocks marching across a sunken well, forever */
-.dialog-progress {
-  height: 18px;
-  margin: 4px 14px 12px;
-  padding: 2px;
-  overflow: hidden;
-  background: var(--face);
-  box-shadow:
-    inset -1px -1px var(--hi),
-    inset 1px 1px var(--lo);
-}
-
-.dialog-progress span {
-  display: block;
-  width: 40%;
-  height: 100%;
-  background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px);
-  animation: march 2.4s steps(24) infinite;
-}
-
-@keyframes march {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dialog-progress span {
-    animation: none;
-  }
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: center;
-  padding: 0 0 12px;
-}
-
-.dialog-button {
-  min-width: 75px;
-  padding: 4px 12px;
-  background: var(--face);
-  color: #000;
-  text-align: center;
-  text-decoration: none;
-  box-shadow:
-    inset -1px -1px var(--dark),
-    inset 1px 1px var(--hi),
-    inset -2px -2px var(--lo),
-    inset 2px 2px var(--face);
-}
-
-.dialog-button:focus-visible {
-  outline: 1px dotted #000;
-  outline-offset: -5px;
-}
-
-.dialog-button:active {
-  box-shadow:
-    inset -1px -1px var(--hi),
-    inset 1px 1px var(--dark),
-    inset -2px -2px var(--face),
-    inset 2px 2px var(--lo);
-}
-
-.dialog-controls .dialog-minimize::after {
-  content: "";
-  width: 6px;
-  height: 2px;
-  margin-top: 5px;
-  background: #000;
+  padding: 1.1rem 0.75rem 1.3rem;
+  font-weight: 600;
 }
