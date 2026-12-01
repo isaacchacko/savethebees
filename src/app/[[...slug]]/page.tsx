@@ -1,4 +1,3 @@
-import { Fragment } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Markdown from "react-markdown"
@@ -20,32 +19,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: pages && pages.length > 1 ? `${pages.at(-1)!.title} · Isaac Chacko` : "Isaac Chacko" }
 }
 
-/** What's under a page, drawn like `tree`: one line per page, by its name in the url. */
+/** What's under a page, drawn like `tree`: the page, then a branch per page under it, by its name in the url. */
 function Tree({ page }: { page: Page }) {
-  const lines: React.ReactNode[] = [<a href={hrefOf(page)}>{page.slug.at(-1) ?? "isaacchacko.com"}</a>]
-  const walk = (pages: Page[], prefix: string) =>
-    pages.forEach((p, i) => {
-      const last = i === pages.length - 1
-      lines.push(
-        <>
-          {prefix + (last ? "└── " : "├── ")}
+  const branches = (pages: Page[]) => (
+    <ul>
+      {pages.map((p) => (
+        <li key={hrefOf(p)}>
           <a href={hrefOf(p)} data-construction={p.status === "under construction" ? "" : undefined}>
             {p.slug.at(-1)}
           </a>
-        </>,
-      )
-      walk(p.children, prefix + (last ? "    " : "│   "))
-    })
-  walk(page.children, "")
-  return (
-    <pre>
-      {lines.map((line, i) => (
-        <Fragment key={i}>
-          {line}
-          {"\n"}
-        </Fragment>
+          {p.children.length > 0 && branches(p.children)}
+        </li>
       ))}
-    </pre>
+    </ul>
+  )
+  return (
+    <div className="tree">
+      <a href={hrefOf(page)}>{page.slug.at(-1) ?? "isaacchacko.com"}</a>
+      {branches(page.children)}
+    </div>
   )
 }
 

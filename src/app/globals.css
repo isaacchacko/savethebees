@@ -121,10 +121,43 @@ h3 {
   border-top: 1px solid var(--rule);
 }
 
-.index pre {
+.tree {
+  --line: 1px solid var(--ink);
+  --row: 1.6em;
+  line-height: var(--row);
+}
+
+.tree ul {
   margin: 0;
-  overflow-x: auto;
-  font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 0 0 0 0.45em;
+  list-style: none;
+}
+
+/* each branch: an elbow into its name, and the trunk running on past it to
+   the next sibling, as `tree` draws ├── and └── */
+.tree li {
+  position: relative;
+  padding-left: 1.6em;
+}
+
+.tree li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.2em;
+  height: calc(var(--row) / 2);
+  border-left: var(--line);
+  border-bottom: var(--line);
+}
+
+.tree li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--row) / 2);
+  bottom: 0;
+  border-left: var(--line);
 }
 
 .index a {
@@ -179,7 +212,7 @@ a[data-construction]::before {
   justify-content: space-between;
   padding: 0.3rem 0.4rem 0.3rem 0.75rem;
   border-bottom: 2px solid #fff;
-  font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
 }
 
 .construction-bar button {
@@ -190,7 +223,9 @@ a[data-construction]::before {
   border-radius: 0;
   background: transparent;
   color: #fff;
-  font: 20px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
 }
 
