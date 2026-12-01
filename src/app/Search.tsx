@@ -1,12 +1,15 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { External } from "./glyphs"
 
 export interface Entry {
   href: string
   title: string
   text: string
   unbuilt: boolean
+  /** a link off the site: the page it's on, and its app's icon */
+  external?: { on: string; icon?: string }
 }
 
 const WIDTH = 320
@@ -19,6 +22,13 @@ function rank(e: Entry, q: string): number {
   return -1
 }
 
+/** Where a link off the site goes: a site's host, a mail address, a file's path. */
+function where(href: string): string {
+  if (href.startsWith("mailto:")) return href.slice("mailto:".length)
+  if (href.startsWith("/")) return href
+  return new URL(href).hostname.replace(/^www\./, "")
+}
+
 /** The words around a match in a page's text, for a result found there. */
 function around(text: string, q: string): string | undefined {
   const i = text.toLowerCase().indexOf(q)
@@ -27,7 +37,10 @@ function around(text: string, q: string): string | undefined {
   return (start > 0 ? "…" : "") + text.slice(start, i + q.length + 50).trim() + "…"
 }
 
-/** "/" opens a search of every page where the pointer is; Enter goes, Esc closes. */
+/**
+ * "/", or just typing, opens a search of every page where the pointer is.
+ * Enter goes (or, to an unbuilt page, opens its 501); Esc closes.
+ */
 export default function Search({ entries }: { entries: Entry[] }) {
   const [at, setAt] = useState<{ x: number; y: number }>()
   const [query, setQuery] = useState("")
@@ -37,8 +50,9 @@ export default function Search({ entries }: { entries: Entry[] }) {
 
   useEffect(() => {
     const move = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY })
+    // "/" opens it empty; any other letter, number or mark opens it with that typed
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key.length !== 1 || e.key === " " || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]")) return
       e.preventDefault()
       const p = pointer.current ?? { x: innerWidth / 2 - WIDTH / 2, y: innerHeight / 3 }
@@ -46,7 +60,7 @@ export default function Search({ entries }: { entries: Entry[] }) {
         x: Math.max(8, Math.min(p.x, innerWidth - Math.min(WIDTH, innerWidth - 16) - 8)),
         y: Math.max(8, Math.min(p.y, innerHeight - 320)),
       })
-      setQuery("")
+      setQuery(e.key === "/" ? "" : e.key)
       setChosen(0)
     }
     document.addEventListener("pointermove", move)
@@ -67,11 +81,18 @@ export default function Search({ entries }: { entries: Entry[] }) {
     ? entries
         .map((e) => ({ e, r: rank(e, q) }))
         .filter((x) => x.r !== -1)
-        .sort((a, b) => a.r - b.r)
+        .sort((a, b) => a.r - b.r || Number(!!a.e.external) - Number(!!b.e.external))
         .slice(0, 8)
         .map(({ e, r }) => ({ ...e, snippet: r === 2 ? around(e.text, q) : undefined }))
     : []
   const close = () => setAt(undefined)
+  // an unbuilt page opens its 501 window where the search was, rather than the page
+  const go = (r: Entry, x = at.x, y = at.y) => {
+    close()
+    if (r.unbuilt) document.dispatchEvent(new CustomEvent("construction", { detail: { path: r.href, x, y } }))
+    else if (r.external) r.href.startsWith("mailto:") ? (location.href = r.href) : window.open(r.href, "_blank", "noopener")
+    else location.href = r.href
+  }
 
   return (
     <div className="construction search" role="search" style={{ left: at.x, top: at.y }}>
@@ -98,7 +119,9 @@ export default function Search({ entries }: { entries: Entry[] }) {
             e.preventDefault()
             setChosen((c) => Math.max(c - 1, 0))
           } else if (e.key === "Enter" && results[chosen]) {
-            location.href = results[chosen].href
+            // spent here, or it would also press whatever takes focus next (a 501's ×)
+            e.preventDefault()
+            go(results[chosen])
           }
         }}
       />
@@ -107,9 +130,29 @@ export default function Search({ entries }: { entries: Entry[] }) {
           {results.length === 0 && <li className="search-none">Nothing found</li>}
           {results.map((r, i) => (
             <li key={r.href}>
-              <a href={r.href} aria-current={i === chosen ? "true" : undefined} data-construction={r.unbuilt ? "" : undefined}>
-                <strong>{r.title}</strong>
-                <span>{r.href}</span>
+              <a
+                href={r.href}
+                aria-current={i === chosen ? "true" : undefined}
+                data-construction={r.unbuilt ? "" : undefined}
+                target={r.external ? "_blank" : undefined}
+                rel={r.external ? "noopener noreferrer" : undefined}
+                onClick={(e) => {
+                  if (r.external) return close()
+                  if (!r.unbuilt || e.metaKey || e.ctrlKey || e.shiftKey) return
+                  e.preventDefault()
+                  go(r, e.clientX, e.clientY)
+                }}
+              >
+                <strong>
+                  {r.external?.icon && <img className="favicon" src={r.external.icon} alt="" width={16} height={16} />}
+                  {r.title}
+                  {r.external && (
+                    <span className="search-external" aria-label="opens in a new tab">
+                      <External />
+                    </span>
+                  )}
+                </strong>
+                <span>{r.external ? `${where(r.href)} · on ${r.external.on}` : r.href}</span>
                 {r.snippet && <em>{r.snippet}</em>}
               </a>
             </li>

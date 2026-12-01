@@ -7,6 +7,7 @@ import Carousel from "./Carousel"
 import Steps from "./Steps"
 import Clip from "./Clip"
 import NowPlaying from "./NowPlaying"
+import { iconOf } from "@/lib/icons"
 
 const PUBLIC = path.join(process.cwd(), "public")
 
@@ -14,17 +15,6 @@ const PUBLIC = path.join(process.cwd(), "public")
 const BLOCKS: Record<string, () => React.ReactNode> = {
   "now-playing": () => <NowPlaying />,
   albums: () => <Albums albums={JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "music.json"), "utf8")).albums} />,
-}
-
-/** public/icons/<host>.svg or .png for a link's host, or its parent domain's (nas.ugreen.com → ugreen.com). */
-function iconOf(href?: string): string | undefined {
-  if (!href?.startsWith("http")) return undefined
-  const host = new URL(href).hostname.replace(/^www\./, "")
-  for (const name of [host, host.split(".").slice(-2).join(".")]) {
-    for (const ext of ["svg", "png"]) {
-      if (fs.existsSync(path.join(PUBLIC, "icons", `${name}.${ext}`))) return `/icons/${name}.${ext}`
-    }
-  }
 }
 
 const DIRECTIVE = /^::([\w-]+)(?: +(.+))?$/m

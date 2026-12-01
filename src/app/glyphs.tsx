@@ -18,3 +18,10 @@ export const Cross = () => (
     <path d="m3 3 10 10M13 3 3 13" />
   </svg>
 )
+
+/** a link that opens in a new tab */
+export const External = () => (
+  <svg {...props}>
+    <path d="M9 3h4v4M13 3 7 9M11 9v4H3V5h4" />
+  </svg>
+)

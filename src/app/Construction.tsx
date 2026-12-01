@@ -35,16 +35,23 @@ export default function Construction({ paths }: { paths: string[] }) {
     for (const a of document.querySelectorAll<HTMLAnchorElement>("main a[href]")) {
       if (a.origin === location.origin && bad.has(a.pathname)) a.dataset.construction = ""
     }
+    const spawn = (path: string, px: number, py: number) =>
+      setWins((w) => {
+        const step = (w.length % 12) * STEP
+        const x = Math.max(8, Math.min(px + 16 + step, innerWidth - Math.min(WIDTH, innerWidth - 16) - 8))
+        const y = Math.max(8, Math.min(py + 16 + step, innerHeight - HEIGHT - 8))
+        return [...w, { id: next.current++, path, x, y }]
+      })
     const click = (e: MouseEvent) => {
       const a = target(e)
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return
       e.preventDefault()
-      setWins((w) => {
-        const step = (w.length % 12) * STEP
-        const x = Math.max(8, Math.min(e.clientX + 16 + step, innerWidth - Math.min(WIDTH, innerWidth - 16) - 8))
-        const y = Math.max(8, Math.min(e.clientY + 16 + step, innerHeight - HEIGHT - 8))
-        return [...w, { id: next.current++, path: a.pathname, x, y }]
-      })
+      spawn(a.pathname, e.clientX, e.clientY)
+    }
+    // anything else that lands on an unbuilt page (search) asks for a window this way
+    const asked = (e: Event) => {
+      const { path, x, y } = (e as CustomEvent<{ path: string; x: number; y: number }>).detail
+      spawn(path, x, y)
     }
     // Esc closes the top window, if there is one, and is spent on it
     const key = (e: KeyboardEvent) => {
@@ -54,9 +61,11 @@ export default function Construction({ paths }: { paths: string[] }) {
     }
     document.addEventListener("click", click)
     document.addEventListener("keydown", key)
+    document.addEventListener("construction", asked)
     return () => {
       document.removeEventListener("click", click)
       document.removeEventListener("keydown", key)
+      document.removeEventListener("construction", asked)
     }
   }, [paths])
 
