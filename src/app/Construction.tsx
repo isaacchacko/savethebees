@@ -10,7 +10,7 @@ interface Win {
 }
 
 const WIDTH = 320
-const HEIGHT = 120
+const HEIGHT = 170
 const STEP = 24
 
 /**
@@ -61,7 +61,7 @@ export default function Construction({ paths }: { paths: string[] }) {
           key={w.id}
           className="construction"
           role="dialog"
-          aria-label={`${w.path} is not built yet`}
+          aria-label={`${w.path}: 501 Not Implemented`}
           style={{ left: w.x, top: w.y }}
         >
           <div className="construction-bar">
@@ -75,7 +75,10 @@ export default function Construction({ paths }: { paths: string[] }) {
               ×
             </button>
           </div>
-          <p>Not built yet.</p>
+          <p className="construction-status">
+            <span className="construction-code">501</span>
+            <span>Not Implemented</span>
+          </p>
         </div>
       ))}
     </>
