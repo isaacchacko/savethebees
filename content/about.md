@@ -30,7 +30,7 @@ There isn't enough time in the world to live on autopilot. We exist to create, n
 
 So I try to be intentional, which in practice means setting goals and running my life off my calendar, religiously.
 
-I'm not perfect at it, and I still consume way too much, but trying and falling short beats not trying at all, ykwim.
+I'm not perfect at it, and I still consume way too much, but I'd rather try and fall short than not try at all.
 
 ## Trains
 
