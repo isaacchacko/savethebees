@@ -36,4 +36,8 @@ I'm not perfect at it. I still consume way too much, and I struggle even more wi
 
 ## Trains
 
-Rant coming soon.
+Ever since high school public forum debate, I've loved high-speed rail. China opened its first high-speed line in 2008, and in less than two decades it built more than 45,000 km of it, more than the rest of the world combined. Beijing to Shanghai takes about four and a half hours by train, city center to city center, and most of its freight runs on electrified track too. Meanwhile we're still stuck choosing between a car and a plane, our fastest train averages well under 100 mph between New York and DC, and almost none of our track is electrified, freight or passenger.
+
+Trains are good for the planet, and they're the people's transport. A train moves a lot of people for a fraction of the emissions of driving or flying, and it doesn't care whether you can afford a car, insurance and gas. Car culture makes getting around something you have to buy into, and the people who can't afford it are the ones who get stuck.
+
+My goal is to modernize American rail, freight and passenger both. The dream is a Cannonball Run by rail: New York to LA, sea to shining sea. Amtrak does it today in about three days with a change in Chicago. At high-speed rail speeds, it'd take well under one.
