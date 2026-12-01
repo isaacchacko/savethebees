@@ -14,15 +14,11 @@ In CS, when you can't solve a problem, you reduce it to one you can, and prove t
 
 ::details I want an example
 
-Say you're building a shop. An order is either paid or it isn't, so the orders table gets an **is_paid** column, and checkout flips it to true. Simple, and it works for months.
-
-Then the business changes. Customers want to pay in installments. Support needs to refund half an order. Finance wants to know when money actually moved.
-
-**is_paid** can't say any of that, so it grows friends: **amount_paid**, **is_partially_paid**, **refunded_amount**, **refunded_at**. Every new case is another column, and every query has to remember how they combine. Bugs live in the gaps, like an order that's somehow both refunded and paid.
-
-The columns weren't the problem; the abstraction was. "Paid or not" reduced payments to a yes or no, and that reduction threw away the part that mattered: money moves in pieces, over time. A **payments** table, one row per movement of money (positive for a charge, negative for a refund), models that directly. Whether an order is paid becomes something you ask (do its payments add up to its total?) instead of something you store.
-
-The tradeoff: "is it paid?" is now a sum instead of a single read. That's the lossy part, and here it's worth it.
+- **v1**: orders get an **is_paid** column, flipped at checkout. Works.
+- **Then**: installments, partial refunds.
+- **Patches**: **amount_paid**, **is_partially_paid**, **refunded_at**. Orders end up both refunded and paid.
+- **v2**: a **payments** table, one row per charge or refund. Paid means they add up to the total.
+- **Cost**: a sum instead of a single read. Worth it.
 
 ::end
 
@@ -32,7 +28,7 @@ AI writes a lot of my code now, and eventually it'll be able to do just about an
 
 I could be wrong, we'll see lol.
 
-## Goals
+## Intentions
 
 Rant coming soon.
 
