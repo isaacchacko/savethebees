@@ -439,9 +439,34 @@ article .footnotes h2 {
 }
 
 
-article .clip {
+.clip {
+  position: relative;
+  display: block;
+  margin: 1.5rem 0;
+}
+
+.clip video {
   display: block;
   width: 100%;
   height: auto;
-  margin: 1.5rem 0;
+}
+
+.clip button {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 0.2em 0.6em;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: var(--blue);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clip button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--blue);
 }
