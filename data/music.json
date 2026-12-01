@@ -8,7 +8,7 @@
       "year": "2024",
       "song": "Take A Bite",
       "spotify": "https://open.spotify.com/track/1GClDyMiSLrpzjzwIfWRIa",
-      "cover": "/music/01.jpg"
+      "cover": "/music/01.webp"
     },
     {
       "kind": "album",
@@ -16,7 +16,7 @@
       "artist": "Billie Eilish",
       "year": "2024",
       "spotify": "https://open.spotify.com/album/7aJuG4TFXa2hmE4z1yxc3n",
-      "cover": "/music/02.jpg"
+      "cover": "/music/02.webp"
     },
     {
       "kind": "album",
@@ -24,7 +24,7 @@
       "artist": "LISA",
       "year": "2025",
       "spotify": "https://open.spotify.com/album/5eoWRkeplmcCL97afSMJVm",
-      "cover": "/music/03.jpg"
+      "cover": "/music/03.webp"
     },
     {
       "kind": "album",
@@ -32,7 +32,7 @@
       "artist": "Big K.R.I.T.",
       "year": "2017",
       "spotify": "https://open.spotify.com/album/4vPCCjXRWZsZaJXgwLoMBC",
-      "cover": "/music/04.jpg"
+      "cover": "/music/04.webp"
     },
     {
       "kind": "song",
@@ -41,7 +41,7 @@
       "year": "2024",
       "song": "Rockstar",
       "spotify": "https://open.spotify.com/track/6vvPecFTmWxDfEJ6cYT1wa",
-      "cover": "/music/05.jpg"
+      "cover": "/music/05.webp"
     },
     {
       "kind": "album",
@@ -49,7 +49,7 @@
       "artist": "Deftones",
       "year": "1997",
       "spotify": "https://open.spotify.com/album/7o4UsmV37Sg5It2Eb7vHzu",
-      "cover": "/music/06.jpg"
+      "cover": "/music/06.webp"
     },
     {
       "kind": "album",
@@ -57,7 +57,7 @@
       "artist": "Lorde",
       "year": "2017",
       "spotify": "https://open.spotify.com/album/2B87zXm9bOWvAJdkJBTpzF",
-      "cover": "/music/07.jpg"
+      "cover": "/music/07.webp"
     },
     {
       "kind": "song",
@@ -66,7 +66,7 @@
       "year": "2015",
       "song": "New Person, Same Old Mistakes",
       "spotify": "https://open.spotify.com/track/52ojopYMUzeNcudsoz7O9D",
-      "cover": "/music/08.jpg"
+      "cover": "/music/08.webp"
     },
     {
       "kind": "song",
@@ -75,7 +75,7 @@
       "year": "2019",
       "song": "EARFQUAKE",
       "spotify": "https://open.spotify.com/track/5hVghJ4KaYES3BFUATCYn0",
-      "cover": "/music/09.jpg"
+      "cover": "/music/09.webp"
     },
     {
       "kind": "song",
@@ -84,7 +84,7 @@
       "year": "2018",
       "song": "SLOW DANCING IN THE DARK",
       "spotify": "https://open.spotify.com/track/0rKtyWc8bvkriBthvHKY8d",
-      "cover": "/music/10.jpg"
+      "cover": "/music/10.webp"
     },
     {
       "kind": "song",
@@ -93,7 +93,7 @@
       "year": "2022",
       "song": "Kill Bill",
       "spotify": "https://open.spotify.com/track/3OHfY25tqY28d16oZczHc8",
-      "cover": "/music/11.jpg"
+      "cover": "/music/11.webp"
     },
     {
       "kind": "song",
@@ -102,7 +102,7 @@
       "year": "2004",
       "song": "One Beer",
       "spotify": "https://open.spotify.com/track/4BnrGx9tWNF8aiXl1UhDBa",
-      "cover": "/music/12.jpg",
+      "cover": "/music/12.webp",
       "sound": {
         "src": "/sound/mf-doom-one-beer.mp3",
         "song": "One Beer",
@@ -115,7 +115,7 @@
       "artist": "Madvillain",
       "year": "2004",
       "spotify": "https://open.spotify.com/album/19bQiwEKhXUBJWY6oV3KZk",
-      "cover": "/music/13.jpg"
+      "cover": "/music/13.webp"
     },
     {
       "kind": "song",
@@ -124,7 +124,7 @@
       "year": "2016",
       "song": "Taking What's Not Yours",
       "spotify": "https://open.spotify.com/track/53mChDyESfwn9Dz8poHRf6",
-      "cover": "/music/14.jpg",
+      "cover": "/music/14.webp",
       "sound": {
         "src": "/sound/tv-girl-taking-what-s-not-yours.mp3",
         "song": "Taking What's Not Yours",
@@ -138,7 +138,7 @@
       "year": "2024",
       "song": "Sticky (feat. GloRilla, Sexyy Red & Lil Wayne)",
       "spotify": "https://open.spotify.com/track/3tFed7YsjGnIfxeLEQwx3R",
-      "cover": "/music/15.jpg"
+      "cover": "/music/15.webp"
     },
     {
       "kind": "song",
@@ -147,7 +147,7 @@
       "year": "2005",
       "song": "Feel Good Inc.",
       "spotify": "https://open.spotify.com/track/0d28khcov6AiegSCpG5TuT",
-      "cover": "/music/16.jpg"
+      "cover": "/music/16.webp"
     },
     {
       "kind": "album",
@@ -155,7 +155,7 @@
       "artist": "Daft Punk",
       "year": "2001",
       "spotify": "https://open.spotify.com/album/2noRn2Aes5aoNVsU6iWThc",
-      "cover": "/music/17.jpg",
+      "cover": "/music/17.webp",
       "sound": {
         "src": "/sound/daft-punk-crescendolls.mp3",
         "song": "Crescendolls",
@@ -169,7 +169,7 @@
       "year": "2021",
       "song": "STONE OCEAN",
       "spotify": "https://open.spotify.com/track/0H6YIWFAP26G4b5Zj0lhAE",
-      "cover": "/music/18.jpg"
+      "cover": "/music/18.webp"
     },
     {
       "kind": "song",
@@ -178,7 +178,7 @@
       "year": "2021",
       "song": "1 LAST KI$$",
       "spotify": "https://open.spotify.com/track/1SQlPrt31nvKHvPVi13kUn",
-      "cover": "/music/20.jpg"
+      "cover": "/music/20.webp"
     },
     {
       "kind": "song",
@@ -187,7 +187,7 @@
       "year": "2024",
       "song": "That’s So True",
       "spotify": "https://open.spotify.com/track/7ne4VBA60CxGM75vw0EYad",
-      "cover": "/music/21.jpg"
+      "cover": "/music/21.webp"
     },
     {
       "kind": "song",
@@ -196,7 +196,7 @@
       "year": "2023",
       "song": "Drama",
       "spotify": "https://open.spotify.com/track/5XWlyfo0kZ8LF7VSyfS4Ew",
-      "cover": "/music/22.jpg",
+      "cover": "/music/22.webp",
       "sound": {
         "src": "/sound/aespa-drama.mp3",
         "song": "Drama",
@@ -210,7 +210,7 @@
       "year": "2024",
       "song": "Say",
       "spotify": "https://open.spotify.com/track/49PPH7Kji3bCyKKNx78SxS",
-      "cover": "/music/23.jpg"
+      "cover": "/music/23.webp"
     },
     {
       "kind": "album",
@@ -218,7 +218,7 @@
       "artist": "Laufey",
       "year": "2023",
       "spotify": "https://open.spotify.com/album/1rpCHilZQkw84A3Y9czvMO",
-      "cover": "/music/24.jpg",
+      "cover": "/music/24.webp",
       "sound": {
         "src": "/sound/promise.mp3",
         "song": "Promise",
@@ -233,7 +233,7 @@
       "year": "1988",
       "song": "Orinoco Flow",
       "spotify": "https://open.spotify.com/track/14EUcXXpqrC03Dzzdj8bGr",
-      "cover": "/music/25.jpg",
+      "cover": "/music/25.webp",
       "sound": {
         "src": "/sound/enya-orinoco-flow.mp3",
         "song": "Orinoco Flow",
@@ -247,7 +247,7 @@
       "year": "2023",
       "song": "CAN'T STOP NOW",
       "spotify": "https://open.spotify.com/track/1YmLbryGwdP25VbPqzizbC",
-      "cover": "/music/26.jpg",
+      "cover": "/music/26.webp",
       "sound": {
         "src": "/sound/joey-valence-brae-can-t-stop-now.mp3",
         "song": "CAN'T STOP NOW",
@@ -261,7 +261,7 @@
       "year": "2023",
       "song": "Queencard",
       "spotify": "https://open.spotify.com/track/4uOBL4DDWWVx4RhYKlPbPC",
-      "cover": "/music/27.jpg"
+      "cover": "/music/27.webp"
     },
     {
       "kind": "album",
@@ -269,7 +269,7 @@
       "artist": "alt-J",
       "year": "2012",
       "spotify": "https://open.spotify.com/album/6k3vC8nep1BfqAIJ81L6OL",
-      "cover": "/music/28.jpg"
+      "cover": "/music/28.webp"
     },
     {
       "kind": "song",
@@ -278,7 +278,7 @@
       "year": "2019",
       "song": "lowkey",
       "spotify": "https://open.spotify.com/track/7ipqVwkp2MhZv0Ojzqy1NV",
-      "cover": "/music/29.jpg"
+      "cover": "/music/29.webp"
     },
     {
       "kind": "song",
@@ -287,7 +287,7 @@
       "year": "1994",
       "song": "N.Y. State of Mind",
       "spotify": "https://open.spotify.com/track/0trHOzAhNpGCsGBEu7dOJo",
-      "cover": "/music/30.jpg"
+      "cover": "/music/30.webp"
     },
     {
       "kind": "album",
@@ -295,7 +295,7 @@
       "artist": "The Marías",
       "year": "2024",
       "spotify": "https://open.spotify.com/album/03guxdOi12XJbnvxvxbpwG",
-      "cover": "/music/the-mari-as-submarine.jpg",
+      "cover": "/music/the-mari-as-submarine.webp",
       "sound": {
         "src": "/sound/the-marias-lejos-de-ti.mp3",
         "song": "Lejos de Ti",
@@ -308,7 +308,7 @@
       "artist": "The Marías",
       "year": "2021",
       "spotify": "https://open.spotify.com/album/5TkaDC4mYSLBvdG6UrIB0v",
-      "cover": "/music/the-mari-as-cinema.jpg",
+      "cover": "/music/the-mari-as-cinema.webp",
       "sound": {
         "src": "/sound/the-marias-just-a-feeling.mp3",
         "song": "Just a Feeling",
@@ -321,7 +321,7 @@
       "artist": "K/DA & League of Legends Music",
       "year": "2026",
       "spotify": "https://open.spotify.com/album/1yz28fnKHjF4Yr06M6oCep",
-      "cover": "/music/k-da-league-of-legends-music-firestarter-ep.jpg",
+      "cover": "/music/k-da-league-of-legends-music-firestarter-ep.webp",
       "sound": {
         "src": "/sound/k-da-league-of-legends-music-firestarter-feat-so.mp3",
         "song": "FIRESTARTER (feat. Sophie Powers, MIYEON & SOYEON)",
@@ -334,7 +334,7 @@
       "artist": "LISA",
       "year": "2026",
       "spotify": "https://open.spotify.com/album/5WG9kRKPpHgnZ5pKku509O",
-      "cover": "/music/lisa-sawadika-single.jpg",
+      "cover": "/music/lisa-sawadika-single.webp",
       "sound": {
         "src": "/sound/lisa-sawadika.mp3",
         "song": "SaWaDiKa",
@@ -348,7 +348,7 @@
       "year": "2024",
       "song": "Bauchnabelpiercing",
       "spotify": "https://open.spotify.com/track/4ZKwUSQNvpU2XRIoYi4Bcg",
-      "cover": "/music/lokimitdermaske-bauchnabelpiercing-single.jpg"
+      "cover": "/music/lokimitdermaske-bauchnabelpiercing-single.webp"
     },
     {
       "kind": "album",
@@ -356,7 +356,7 @@
       "artist": "NewJeans",
       "year": "2022",
       "spotify": "https://open.spotify.com/album/1HMLpmZAnNyl9pxvOnTovV",
-      "cover": "/music/newjeans-newjeans-1st-ep-new-jeans.jpg"
+      "cover": "/music/newjeans-newjeans-1st-ep-new-jeans.webp"
     },
     {
       "kind": "album",
@@ -364,7 +364,7 @@
       "artist": "Suki Waterhouse",
       "year": "2026",
       "spotify": "https://open.spotify.com/album/3fnrOzZsn9MnYR5NMVyYv1",
-      "cover": "/music/suki-waterhouse-loveland.jpg",
+      "cover": "/music/suki-waterhouse-loveland.webp",
       "sound": {
         "src": "/sound/suki-waterhouse-loveland.mp3",
         "song": "Loveland",
@@ -377,7 +377,7 @@
       "artist": "aespa",
       "year": "2026",
       "spotify": "https://open.spotify.com/album/437o5FFGCf3CszTjO3wVAi",
-      "cover": "/music/aespa-lemonade-the-2nd-album-ningning-special-version.jpg",
+      "cover": "/music/aespa-lemonade-the-2nd-album-ningning-special-version.webp",
       "sound": {
         "src": "/sound/aespa-lemonade.mp3",
         "song": "LEMONADE",
@@ -391,7 +391,7 @@
       "year": "1992",
       "song": "Won't You Be My Neighbor?",
       "spotify": "https://open.spotify.com/track/4Bt5kj0gBsi8YIzoYTnt7E",
-      "cover": "/music/mister-rogers-you-are-special.jpg",
+      "cover": "/music/mister-rogers-you-are-special.webp",
       "sound": {
         "src": "/sound/mister-rogers-won-t-you-be-my-neighbor.mp3",
         "song": "Won't You Be My Neighbor?",
@@ -404,7 +404,7 @@
       "artist": "Janine Berdin",
       "year": "2025",
       "spotify": "https://open.spotify.com/album/3CvI8CDpDzz6Q2nDuXWKXs",
-      "cover": "/music/janine-berdin-lab-songs-ng-mga-tanga.jpg",
+      "cover": "/music/janine-berdin-lab-songs-ng-mga-tanga.webp",
       "sound": {
         "src": "/sound/janine-berdin-tayo-lang-may-alam-feat-illest-mor.mp3",
         "song": "tayo lang (may alam) [feat. Illest Morena & Fana] [Bonus Track]",
@@ -417,7 +417,7 @@
       "artist": "Faouzia",
       "year": "2025",
       "spotify": "https://open.spotify.com/album/0FffqcK2whBazSFcAIxebQ",
-      "cover": "/music/faouzia-film-noir.jpg",
+      "cover": "/music/faouzia-film-noir.webp",
       "sound": {
         "src": "/sound/faouzia-lost-my-mind-in-paris.mp3",
         "song": "LOST MY MIND IN PARIS",
@@ -430,7 +430,7 @@
       "artist": "Slayyyter",
       "year": "2025",
       "spotify": "https://open.spotify.com/album/5siV9C6eK0NpAqER2FfCVA",
-      "cover": "/music/slayyyter-wor-t-girl-in-america.jpg",
+      "cover": "/music/slayyyter-wor-t-girl-in-america.webp",
       "sound": {
         "src": "/sound/slayyyter-dance.mp3",
         "song": "DANCE...",
@@ -443,7 +443,7 @@
       "artist": "INJI",
       "year": "2025",
       "spotify": "https://open.spotify.com/album/7E5My62HQLSG3cn6R2FnG9",
-      "cover": "/music/inji-superlame.jpg"
+      "cover": "/music/inji-superlame.webp"
     },
     {
       "kind": "song",
@@ -452,7 +452,7 @@
       "year": "2025",
       "song": "like JENNIE",
       "spotify": "https://open.spotify.com/track/0fK7ie6XwGxQTIkpFoWkd1",
-      "cover": "/music/jennie-ruby.jpg",
+      "cover": "/music/jennie-ruby.webp",
       "sound": {
         "src": "/sound/jennie-like-jennie.mp3",
         "song": "like JENNIE",
@@ -465,7 +465,7 @@
       "artist": "Ryan Lott",
       "year": "2026",
       "spotify": "https://open.spotify.com/album/4O2qtNr0ir4SGFloL0rxny",
-      "cover": "/music/ryan-lott-marathon-original-soundtrack-ep.jpg",
+      "cover": "/music/ryan-lott-marathon-original-soundtrack-ep.webp",
       "sound": {
         "src": "/sound/ryan-lott-rhythm-of-writhing-constellations.mp3",
         "song": "Rhythm of Writhing Constellations",
@@ -478,7 +478,7 @@
       "artist": "Daft Punk",
       "year": "2010",
       "spotify": "https://open.spotify.com/album/3AMXFnwHWXCvNr5NCCpLZI",
-      "cover": "/music/daft-punk-tron-legacy-the-complete-edition-original-motion-picture-sou.jpg",
+      "cover": "/music/daft-punk-tron-legacy-the-complete-edition-original-motion-picture-sou.webp",
       "sound": {
         "src": "/sound/daft-punk-the-son-of-flynn.mp3",
         "song": "The Son of Flynn",
@@ -491,7 +491,7 @@
       "artist": "Laufey",
       "year": "2025",
       "spotify": "https://open.spotify.com/album/6XNo6YH5cqJOWRAhA8zw18",
-      "cover": "/music/laufey-a-matter-of-time-standard-edition.jpg",
+      "cover": "/music/laufey-a-matter-of-time-standard-edition.webp",
       "sound": {
         "src": "/sound/laufey-sabotage.mp3",
         "song": "Sabotage",
@@ -505,7 +505,7 @@
       "year": "2021",
       "song": "Killshot (Slowed + Reverb)",
       "spotify": "https://open.spotify.com/track/6pdyvJQkPkwo2WoDH7tFHO",
-      "cover": "/music/magdalena-bay-killshot-slowed-reverb-single.jpg",
+      "cover": "/music/magdalena-bay-killshot-slowed-reverb-single.webp",
       "sound": {
         "src": "/sound/magdalena-bay-killshot-slowed-reverb.mp3",
         "song": "Killshot (Slowed + Reverb)",
@@ -518,7 +518,7 @@
       "artist": "Shiro SAGISU",
       "year": "1995",
       "spotify": "https://open.spotify.com/album/4vwgTxjKwiSWfEoGOqhiWa",
-      "cover": "/music/shiro-sagisu-neon-genesis-evangelion-original-series-soundtrack.jpg",
+      "cover": "/music/shiro-sagisu-neon-genesis-evangelion-original-series-soundtrack.webp",
       "sound": {
         "src": "/sound/shiro-sagisu-decisive-battle.mp3",
         "song": "Decisive Battle",
@@ -532,7 +532,7 @@
       "year": "2024",
       "song": "Starburster",
       "spotify": "https://open.spotify.com/track/0NIu0jXkwFLK5Y71xTP31V",
-      "cover": "/music/fontaines-d-c-romance-deluxe-edition.jpg",
+      "cover": "/music/fontaines-d-c-romance-deluxe-edition.webp",
       "sound": {
         "src": "/sound/fontaines-d-c-starburster.mp3",
         "song": "Starburster",
@@ -546,7 +546,7 @@
       "year": "2003",
       "song": "Lady Brown (feat. Cise Starr)",
       "spotify": "https://open.spotify.com/track/0JL9TZip7mL7iwC5EOkALS",
-      "cover": "/music/nujabes-metaphorical-music.jpg",
+      "cover": "/music/nujabes-metaphorical-music.webp",
       "sound": {
         "src": "/sound/nujabes-lady-brown-feat-cise-starr.mp3",
         "song": "Lady Brown (feat. Cise Starr)",

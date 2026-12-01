@@ -3,15 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { External } from "./glyphs"
 import { go as goTo } from "./steer"
-
-export interface Entry {
-  href: string
-  title: string
-  text: string
-  unbuilt: boolean
-  /** a link off the site: the page it's on, and its app's icon */
-  external?: { on: string; icon?: string }
-}
+import type { Entry } from "@/lib/search"
 
 const WIDTH = 320
 
@@ -42,11 +34,16 @@ function around(text: string, q: string): string | undefined {
  * "/", or just typing, opens a search of every page where the pointer is.
  * Enter goes (or, to an unbuilt page, opens its 501); Esc closes.
  */
-export default function Search({ entries }: { entries: Entry[] }) {
+// the index, fetched once, when the browser is first idle or the box first opens
+let index: Promise<Entry[]> | undefined
+const load = () => (index ??= fetch("/search.json").then((r) => r.json()))
+
+export default function Search() {
+  const [entries, setEntries] = useState<Entry[]>([])
   const [at, setAt] = useState<{ x: number; y: number }>()
   const [query, setQuery] = useState("")
   const [chosen, setChosen] = useState(0)
-  const pointer = useRef<{ x: number; y: number }>()
+  const pointer = useRef<{ x: number; y: number } | undefined>(undefined)
   const input = useRef<HTMLInputElement>(null)
   const open = useRef(false)
   open.current = !!at
@@ -82,6 +79,15 @@ export default function Search({ entries }: { entries: Entry[] }) {
 
   useEffect(() => {
     if (at) input.current?.focus()
+  }, [at])
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300))
+    idle(() => load().then(setEntries))
+  }, [])
+
+  useEffect(() => {
+    if (at) load().then(setEntries)
   }, [at])
 
   if (!at) return null

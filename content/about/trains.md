@@ -6,15 +6,15 @@ Ever since high school public forum debate, I've loved high-speed rail. China op
 
 ### Trains
 
-![A Fuxing CR400AF high-speed train](/about/fuxing.jpg "China: Fuxing CR400AF, 217 mph") ![An Amtrak Acela train](/about/acela.jpg "US: Acela, 150 mph")
+![A Fuxing CR400AF high-speed train](/about/fuxing.webp "China: Fuxing CR400AF, 217 mph") ![An Amtrak Acela train](/about/acela.webp "US: Acela, 150 mph")
 
 ### Stations
 
-![The platform at Beijing South station](/about/beijing-south.jpg "China: Beijing South station") ![Track 21 at New York Penn Station](/about/penn-station.jpg "US: New York Penn Station")
+![The platform at Beijing South station](/about/beijing-south.webp "China: Beijing South station") ![Track 21 at New York Penn Station](/about/penn-station.webp "US: New York Penn Station")
 
 ### Rail maps
 
-![China's rail network, with high-speed lines in color](/about/china-rail-map.png "China: high-speed lines in color") ![Every Amtrak route in the US](/about/us-rail-map.png "US: every Amtrak route")
+![China's rail network, with high-speed lines in color](/about/china-rail-map.webp "China: high-speed lines in color") ![Every Amtrak route in the US](/about/us-rail-map.webp "US: every Amtrak route")
 
 ::end
 

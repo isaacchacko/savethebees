@@ -1,32 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
+import { playing as current, subscribe } from "./playing"
 
-interface Playing {
-  is_playing: boolean
-  track?: string
-  artist?: string[]
-  image?: string
-  track_url?: string
-}
-
-// locally there are no Spotify tokens, so .env.local can point this at the live site
-const API = `${process.env.NEXT_PUBLIC_NOW_PLAYING_ORIGIN ?? ""}/api/spotify/now-playing`
-
-/** What's playing on my Spotify, checked every 30 seconds. */
+/** What's playing on my Spotify, from the fetch the site keeps going on every page. */
 export default function NowPlaying() {
-  const [playing, setPlaying] = useState<Playing>()
-
-  useEffect(() => {
-    const check = () =>
-      fetch(API)
-        .then((r) => r.json())
-        .then(setPlaying)
-        .catch(() => setPlaying({ is_playing: false }))
-    check()
-    const timer = setInterval(check, 30_000)
-    return () => clearInterval(timer)
-  }, [])
+  const playing = useSyncExternalStore(subscribe, current, () => undefined)
 
   if (!playing) return <div className="now-playing" />
   if (!playing.is_playing || !playing.track) return <div className="now-playing">Nothing playing right now</div>

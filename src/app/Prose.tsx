@@ -166,7 +166,8 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
             return <span className="diagram" role="img" aria-label={alt} dangerouslySetInnerHTML={{ __html: fs.readFileSync(file, "utf8") }} />
           }
           if (typeof src === "string" && src.endsWith(".mp4")) {
-            return <Clip src={src} label={alt} />
+            const poster = src.replace(/\.mp4$/, "-poster.jpg")
+            return <Clip src={src} label={alt} poster={fs.existsSync(path.join(PUBLIC, poster)) ? poster : undefined} />
           }
           const image = <img src={typeof src === "string" ? src : undefined} alt={alt} loading="lazy" />
           return title ? (

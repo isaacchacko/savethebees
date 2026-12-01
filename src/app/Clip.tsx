@@ -1,17 +1,25 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 /**
- * A video that plays muted on a loop. Clicking anywhere on it turns its sound
+ * A video that plays muted on a loop, loading only once it's near the screen
+ * and showing its poster until then. Clicking anywhere on it turns its sound
  * on or off; on a laptop or larger, a button beside the sound one fills the screen.
  */
-export default function Clip({ src, label }: { src: string; label?: string }) {
+export default function Clip({ src, label, poster }: { src: string; label?: string; poster?: string }) {
   const [muted, setMuted] = useState(true)
+  const [near, setNear] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "400px" })
+    if (video.current) seen.observe(video.current)
+    return () => seen.disconnect()
+  }, [])
   return (
     <span className="clip" onClick={() => setMuted(!muted)}>
-      <video ref={video} src={src} aria-label={label} autoPlay muted={muted} loop playsInline />
+      <video ref={video} src={near ? src : undefined} poster={poster} aria-label={label} autoPlay muted={muted} loop playsInline preload="none" />
       <span className="clip-controls">
         <button type="button" aria-label="sound" aria-pressed={!muted}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import LoadTime from "../LoadTime"
 import { notFound } from "next/navigation"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
 import Prose from "../Prose"
@@ -16,7 +17,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const pages = trail((await params).slug ?? [])
-  return { title: pages && pages.length > 1 ? `${pages.at(-1)!.title} · Isaac Chacko` : "Isaac Chacko" }
+  return {
+    title: pages && pages.length > 1 ? `${pages.at(-1)!.title} · Isaac Chacko` : "Isaac Chacko",
+  }
 }
 
 /** What's under a page, drawn like `tree`: the page, then a branch per page under it, by its name in the url. */
@@ -48,15 +51,18 @@ export default async function PageView({ params }: Props) {
   return (
     <>
       <nav className="crumbbar" aria-label="breadcrumbs">
-        <ol>
-          {pages.map((p, i) => (
-            <li key={hrefOf(p)}>
-              <Link href={hrefOf(p)} aria-current={i === pages.length - 1 ? "page" : undefined}>
-                {i === 0 ? "Home" : p.title}
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <div className="crumbbar-row">
+          <ol>
+            {pages.map((p, i) => (
+              <li key={hrefOf(p)}>
+                <Link href={hrefOf(p)} aria-current={i === pages.length - 1 ? "page" : undefined}>
+                  {i === 0 ? "Home" : p.title}
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <LoadTime />
+        </div>
       </nav>
       <main>
         <h1>{page.title}</h1>
