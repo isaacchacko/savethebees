@@ -621,3 +621,25 @@ article:has(.choose) .footnotes {
 .steps > p {
   margin: 0;
 }
+
+.steps-reduction {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.steps-ask,
+.steps-to {
+  padding: 0.4em 0.6em;
+  border: 1px solid #ffffff85;
+}
+
+.steps-arrow {
+  padding: 0.15em 0;
+  text-align: center;
+}
+
+.steps-note {
+  margin-top: 0.4em;
+  color: var(--muted);
+}

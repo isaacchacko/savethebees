@@ -5,11 +5,13 @@ import { useState } from "react"
 export interface Step {
   title: string
   text: string
-  tables: { name: string; columns: string[]; rows: string[][]; highlight?: string[]; sum?: string }[]
+  tables?: { name: string; columns: string[]; rows: string[][]; highlight?: string[]; sum?: string }[]
   notes?: string[]
+  /** an ask, reduced to what's stored for it */
+  reductions?: { name: string; ask: string; to: string; note: string }[]
 }
 
-/** ‹ title ›, then that step's tables, one field per line, and a line about them. */
+/** ‹ title ›, then that step's tables (one field per line) or reductions, and a line about them. */
 export default function Steps({ steps }: { steps: Step[] }) {
   const [at, setAt] = useState(0)
   const step = steps[at]
@@ -27,7 +29,7 @@ export default function Steps({ steps }: { steps: Step[] }) {
         </button>
       </div>
       <div className="steps-visual">
-        {step.tables.map((t) => (
+        {step.tables?.map((t) => (
           <div className="steps-table" key={t.name}>
             <div className="steps-name">{t.name}</div>
             <table>
@@ -48,6 +50,17 @@ export default function Steps({ steps }: { steps: Step[] }) {
                 })}
               </tbody>
             </table>
+          </div>
+        ))}
+        {step.reductions?.map((r) => (
+          <div className="steps-reduction" key={r.name}>
+            <div className="steps-name">{r.name}</div>
+            <div className="steps-ask">{r.ask}</div>
+            <div className="steps-arrow" aria-hidden="true">
+              ↓
+            </div>
+            <div className="steps-to lit">{r.to}</div>
+            <div className="steps-note">{r.note}</div>
           </div>
         ))}
         {step.notes && (

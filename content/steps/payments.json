@@ -172,5 +172,23 @@
         ]
       }
     ]
+  },
+  {
+    "title": "Reduction",
+    "text": "Both reduce the same ask. v1 stored the answer and lost how it got there. v2 stores how it got there and works out the answer.",
+    "reductions": [
+      {
+        "name": "v1",
+        "ask": "Is this order paid?",
+        "to": "is_paid: true or false",
+        "note": "loses how money moved"
+      },
+      {
+        "name": "v2",
+        "ask": "Is this order paid?",
+        "to": "payments add up to the total",
+        "note": "keeps every charge and refund"
+      }
+    ]
   }
 ]
