@@ -506,3 +506,27 @@ article:has(.choose) .footnotes {
   margin: 0 0 1em;
 }
 
+
+/* ---------- a fold, closed until opened ---------- */
+
+.details {
+  margin: -0.25em 0 1em;
+}
+
+.details summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details[open] summary {
+  margin-bottom: 0.75em;
+}
+
+.details > div {
+  padding-left: 1em;
+  border-left: 2px solid #fff;
+}
+
+.details > div > :last-child {
+  margin-bottom: 0;
+}
