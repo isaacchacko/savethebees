@@ -1,8 +1,8 @@
 :root {
   --blue: #1739ea;
   --ink: #ffffff;
-  --muted: #ffffffb3;
-  --rule: #ffffff40;
+  --muted: #d7dfff;
+  --rule: #ffffff85;
   --bar-height: 3rem;
   /* a third of the window, but never too narrow to read on a phone */
   --column: min(100% - 2rem, max(33.333vw, 22rem));
@@ -20,8 +20,8 @@ body {
   margin: 0;
   background: var(--blue);
   color: var(--ink);
-  font-size: 17px;
-  line-height: 1.65;
+  font-size: clamp(17px, 1.25vw, 20px);
+  line-height: 1.45;
 }
 
 a {
@@ -38,6 +38,7 @@ a {
   justify-content: center;
   background: var(--blue);
   border-bottom: 1px solid var(--rule);
+  font-size: 16px;
 }
 
 .crumbbar ol {
@@ -72,18 +73,16 @@ a {
   text-overflow: ellipsis;
   color: #fff;
   text-decoration: none;
-  opacity: 0.8;
 }
 
-.crumbbar a:hover {
-  opacity: 1;
+.crumbbar a:hover,
+.crumbbar a[aria-current="page"] {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
 }
 
 .crumbbar a[aria-current="page"] {
   font-weight: 600;
-  opacity: 1;
 }
 
 main {
@@ -92,18 +91,28 @@ main {
   padding: calc(var(--bar-height) + 2.5rem) 0 4rem;
 }
 
-h1,
-h2,
-h3 {
+/* the title is set like danny5050's name: Helvetica Neue, regular, very tight */
+h1 {
+  margin: 0 0 0.45em;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  letter-spacing: -0.04em;
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.08em;
+  line-height: 0.9;
 }
 
-h1 {
-  margin: 0 0 1rem;
-  font-size: 2.6rem;
-  font-weight: 700;
-  line-height: 1.15;
+h2,
+h3 {
+  margin: 1.4em 0 0.6em;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: 1em;
 }
 
 .index {
@@ -137,5 +146,5 @@ h1 {
 
 .index a:hover {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
 }
