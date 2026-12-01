@@ -4,6 +4,7 @@ import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import Albums from "./Albums"
 import Choose from "./Choose"
+import Steps from "./Steps"
 import Clip from "./Clip"
 import NowPlaying from "./NowPlaying"
 
@@ -32,7 +33,7 @@ const DIRECTIVE = /^::([\w-]+)(?: +(.+))?$/m
  * A page's markdown, with its `::name` lines swapped for BLOCKS. `::choose
  * <label>` makes the `## sections` after it, to the end, a dropdown, one shown
  * at a time. `::details <summary>` folds what follows, up to `::end`, under
- * its summary, closed.
+ * its summary, closed. `::steps <name>` walks through content/steps/<name>.json.
  */
 export default function Prose({ children }: { children: string }) {
   const found = DIRECTIVE.exec(children)
@@ -45,6 +46,16 @@ export default function Prose({ children }: { children: string }) {
       <>
         {before}
         <Choose label={arg} options={sections(rest)} />
+      </>
+    )
+  }
+  if (name === "steps") {
+    const steps = JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "steps", `${arg}.json`), "utf8"))
+    return (
+      <>
+        {before}
+        <Steps steps={steps} />
+        <Prose>{rest}</Prose>
       </>
     )
   }

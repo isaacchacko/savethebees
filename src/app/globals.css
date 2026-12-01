@@ -530,3 +530,94 @@ article:has(.choose) .footnotes {
 .details > div > :last-child {
   margin-bottom: 0;
 }
+
+/* ---------- a walk through steps ---------- */
+
+.steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.steps-head button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: var(--blue);
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.steps-head button:hover:not(:disabled) {
+  background: #fff;
+  color: var(--blue);
+}
+
+.steps-head button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.steps-head span {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.steps-head strong {
+  color: #fff;
+  font-size: 1.15em;
+}
+
+.steps-visual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  min-height: 11rem;
+  margin: 1rem 0 0.75rem;
+  overflow-x: auto;
+}
+
+.steps-name {
+  margin-bottom: 0.25rem;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.steps table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.steps th,
+.steps td {
+  padding: 0.25em 0.5em;
+  border: 1px solid #ffffff85;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.steps th {
+  font-weight: 600;
+}
+
+.steps .lit {
+  background: #fff;
+  color: var(--blue);
+}
+
+.steps-notes {
+  margin: 1.2rem 0 0;
+  padding-left: 1.1em;
+  font-size: 13px;
+}
+
+.steps > p {
+  margin: 0;
+}

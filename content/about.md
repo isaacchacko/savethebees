@@ -14,11 +14,7 @@ In CS, when you can't solve a problem, you reduce it to one you can, and prove t
 
 ::details I want an example
 
-- **v1**: orders get an **is_paid** column, flipped at checkout. Works.
-- **Then**: installments, partial refunds.
-- **Patches**: **amount_paid**, **is_partially_paid**, **refunded_at**. Orders end up both refunded and paid.
-- **v2**: a **payments** table, one row per charge or refund. Paid means they add up to the total.
-- **Cost**: a sum instead of a single read. Worth it.
+::steps payments
 
 ::end
 
@@ -37,6 +33,8 @@ We exist to create, not consume. Consuming isn't the enemy though; blind consump
 Intentional consumption is good. Know what you're taking in and why.
 
 For me, being intentional looks like setting goals and using my calendar religiously. If it's not on the calendar, it's not happening.
+
+I'm not perfect at this. I still consume too much. But striving and trying beats not trying at all, ykwim.
 
 ## Trains
 

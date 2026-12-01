@@ -1,0 +1,176 @@
+[
+  {
+    "title": "v1",
+    "text": "Each order gets an is_paid column that checkout flips to true, and for a while that's all you need.",
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          "id",
+          "total",
+          "is_paid"
+        ],
+        "rows": [
+          [
+            "1",
+            "100",
+            "true"
+          ]
+        ],
+        "highlight": [
+          "is_paid"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Then",
+    "text": "Then customers start paying in installments and asking for partial refunds, and one true or false can't describe what happened.",
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          "id",
+          "total",
+          "is_paid"
+        ],
+        "rows": [
+          [
+            "1",
+            "100",
+            "?"
+          ]
+        ],
+        "highlight": [
+          "is_paid"
+        ]
+      }
+    ],
+    "notes": [
+      "paid 50, then 50",
+      "refunded 20"
+    ]
+  },
+  {
+    "title": "Patches",
+    "text": "So you bolt on a column for each new case, until an order can be refunded and paid at the same time.",
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          "id",
+          "total",
+          "is_paid",
+          "amount_paid",
+          "is_partially_paid",
+          "refunded_at"
+        ],
+        "rows": [
+          [
+            "1",
+            "100",
+            "true",
+            "80",
+            "false",
+            "11/30"
+          ]
+        ],
+        "highlight": [
+          "amount_paid",
+          "is_partially_paid",
+          "refunded_at"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "v2",
+    "text": "The fix is a payments table with one row for every charge or refund.",
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          "id",
+          "total"
+        ],
+        "rows": [
+          [
+            "1",
+            "100"
+          ]
+        ]
+      },
+      {
+        "name": "payments",
+        "columns": [
+          "order",
+          "amount"
+        ],
+        "rows": [
+          [
+            "1",
+            "+50"
+          ],
+          [
+            "1",
+            "+50"
+          ],
+          [
+            "1",
+            "−20"
+          ]
+        ],
+        "highlight": [
+          "amount"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Cost",
+    "text": "An order is paid when its payments add up to its total. Every check is a sum now instead of a single read, and that's worth it.",
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          "id",
+          "total"
+        ],
+        "rows": [
+          [
+            "1",
+            "100"
+          ]
+        ],
+        "highlight": [
+          "total"
+        ]
+      },
+      {
+        "name": "payments",
+        "columns": [
+          "order",
+          "amount"
+        ],
+        "rows": [
+          [
+            "1",
+            "+50"
+          ],
+          [
+            "1",
+            "+50"
+          ],
+          [
+            "1",
+            "−20"
+          ]
+        ],
+        "sum": "80",
+        "highlight": [
+          "amount"
+        ]
+      }
+    ]
+  }
+]
