@@ -32,7 +32,7 @@ We exist to create, not consume. Consuming isn't the enemy though; blind consump
 
 Intentional consumption is good. Know what you're taking in and why.
 
-For me, being intentional looks like setting goals and using my calendar religiously. If it's not on the calendar, it's not happening.
+For me, being intentional looks like setting goals and using my calendar religiously.
 
 I'm not perfect at this. I still consume too much. But striving and trying beats not trying at all, ykwim.
 
