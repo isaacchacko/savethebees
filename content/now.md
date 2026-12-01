@@ -2,6 +2,12 @@
 
 This is a [now page](https://nownownow.com/about).
 
+### 11/30/2026
+
+- Registering for spring sem
+- Maintaining my selfhost setup (currently just my thinkpad) + setting up my first NAS
+- Reworking Basalt + redoing my website (again)
+
 ### 10/25/2026
 
 - Made this website with [Basalt](https://basalt.isaacchacko.com)!
