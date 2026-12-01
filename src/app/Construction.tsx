@@ -1,5 +1,6 @@
 "use client"
 
+import { Cross } from "./glyphs"
 import { useEffect, useRef, useState } from "react"
 
 interface Win {
@@ -72,7 +73,7 @@ export default function Construction({ paths }: { paths: string[] }) {
               autoFocus={i === wins.length - 1}
               onClick={() => setWins((all) => all.filter((x) => x.id !== w.id))}
             >
-              ×
+              <Cross />
             </button>
           </div>
           <p className="construction-status">

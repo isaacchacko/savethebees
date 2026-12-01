@@ -1,5 +1,6 @@
 "use client"
 
+import { Cross } from "./glyphs"
 import { usePathname } from "next/navigation"
 
 export default function Missing() {
@@ -8,7 +9,7 @@ export default function Missing() {
       <div className="construction-bar">
         <span>{usePathname()}</span>
         <a href="/" aria-label="home">
-          ×
+          <Cross />
         </a>
       </div>
       <p className="construction-status">

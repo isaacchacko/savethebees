@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { ChevronLeft, ChevronRight } from "./glyphs"
 
 export interface Step {
   title: string
@@ -19,13 +20,13 @@ export default function Steps({ steps }: { steps: Step[] }) {
     <div className="steps">
       <div className="steps-head">
         <button type="button" aria-label="previous" disabled={at === 0} onClick={() => setAt(at - 1)}>
-          ‹
+          <ChevronLeft />
         </button>
         <span>
           <strong>{step.title}</strong> {at + 1}/{steps.length}
         </span>
         <button type="button" aria-label="next" disabled={at === steps.length - 1} onClick={() => setAt(at + 1)}>
-          ›
+          <ChevronRight />
         </button>
       </div>
       <div className="steps-visual">

@@ -216,6 +216,8 @@ a[data-construction]::before {
 }
 
 .construction-bar button {
+  display: grid;
+  place-items: center;
   width: 1.6rem;
   height: 1.6rem;
   padding: 0;
@@ -545,6 +547,8 @@ article:has(.choose) .footnotes {
 }
 
 .steps-head button {
+  display: grid;
+  place-items: center;
   width: 2rem;
   height: 2rem;
   padding: 0;
