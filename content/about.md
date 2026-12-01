@@ -26,13 +26,11 @@ I could be wrong, we'll see lol.
 
 ## Intentions
 
-There isn't enough time in the world, so we have to be more intentional with how we live.
+There isn't enough time in the world to live on autopilot. I think we exist to create, not to consume, and the worst kind of consuming is doomscrolling, where you take in whatever comes next until you feel sick. Consumption itself isn't the problem, though. Reading, watching and listening are great when you picked them on purpose; it's the blind kind that eats your time.
 
-We exist to create, not consume, but consuming itself isn't the enemy. Blind consumption is, and doomscrolling is the worst of it, where you keep going until you feel sick.
+So I try to be intentional, which in practice means setting goals and running my life off my calendar, religiously.
 
-Intentional consumption, on the other hand, is good. For me, being intentional looks like setting goals and using my calendar religiously.
-
-I'm not perfect at this and still consume too much, but striving and trying beats not trying at all, ykwim.
+I'm not perfect at it, and I still consume way too much, but trying and falling short beats not trying at all, ykwim.
 
 ## Trains
 
