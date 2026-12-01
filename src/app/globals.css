@@ -687,3 +687,59 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) {
 article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   color: var(--muted);
 }
+
+/* ---------- search, opened with "/" ---------- */
+
+.search {
+  z-index: 30;
+  padding: 0;
+}
+
+.search input {
+  display: block;
+  width: 100%;
+  padding: 0.55em 0.75em;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.search ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid #fff;
+}
+
+.search li a {
+  display: block;
+  padding: 0.45em 0.75em;
+  color: #fff;
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.search li a[aria-current],
+.search li a:hover {
+  background: #fff;
+  color: var(--blue);
+}
+
+.search li span,
+.search li em {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+.search-none {
+  padding: 0.45em 0.75em;
+  color: var(--muted);
+}

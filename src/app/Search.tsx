@@ -1,0 +1,121 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+
+export interface Entry {
+  href: string
+  title: string
+  text: string
+  unbuilt: boolean
+}
+
+const WIDTH = 320
+
+function rank(e: Entry, q: string): number {
+  const t = e.title.toLowerCase()
+  if (t.startsWith(q)) return 0
+  if (t.includes(q) || e.href.includes(q)) return 1
+  if (e.text.toLowerCase().includes(q)) return 2
+  return -1
+}
+
+/** The words around a match in a page's text, for a result found there. */
+function around(text: string, q: string): string | undefined {
+  const i = text.toLowerCase().indexOf(q)
+  if (i === -1) return undefined
+  const start = Math.max(0, text.lastIndexOf(" ", i - 30) + 1)
+  return (start > 0 ? "…" : "") + text.slice(start, i + q.length + 50).trim() + "…"
+}
+
+/** "/" opens a search of every page where the pointer is; Enter goes, Esc closes. */
+export default function Search({ entries }: { entries: Entry[] }) {
+  const [at, setAt] = useState<{ x: number; y: number }>()
+  const [query, setQuery] = useState("")
+  const [chosen, setChosen] = useState(0)
+  const pointer = useRef<{ x: number; y: number }>()
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY })
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return
+      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]")) return
+      e.preventDefault()
+      const p = pointer.current ?? { x: innerWidth / 2 - WIDTH / 2, y: innerHeight / 3 }
+      setAt({
+        x: Math.max(8, Math.min(p.x, innerWidth - Math.min(WIDTH, innerWidth - 16) - 8)),
+        y: Math.max(8, Math.min(p.y, innerHeight - 320)),
+      })
+      setQuery("")
+      setChosen(0)
+    }
+    document.addEventListener("pointermove", move)
+    document.addEventListener("keydown", key)
+    return () => {
+      document.removeEventListener("pointermove", move)
+      document.removeEventListener("keydown", key)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (at) input.current?.focus()
+  }, [at])
+
+  if (!at) return null
+  const q = query.trim().toLowerCase()
+  const results = q
+    ? entries
+        .map((e) => ({ e, r: rank(e, q) }))
+        .filter((x) => x.r !== -1)
+        .sort((a, b) => a.r - b.r)
+        .slice(0, 8)
+        .map(({ e, r }) => ({ ...e, snippet: r === 2 ? around(e.text, q) : undefined }))
+    : []
+  const close = () => setAt(undefined)
+
+  return (
+    <div className="construction search" role="search" style={{ left: at.x, top: at.y }}>
+      <input
+        ref={input}
+        value={query}
+        placeholder="Search"
+        aria-label="search the site"
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setChosen(0)
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) close()
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault()
+            close()
+          } else if (e.key === "ArrowDown") {
+            e.preventDefault()
+            setChosen((c) => Math.min(c + 1, results.length - 1))
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault()
+            setChosen((c) => Math.max(c - 1, 0))
+          } else if (e.key === "Enter" && results[chosen]) {
+            location.href = results[chosen].href
+          }
+        }}
+      />
+      {q && (
+        <ul>
+          {results.length === 0 && <li className="search-none">Nothing found</li>}
+          {results.map((r, i) => (
+            <li key={r.href}>
+              <a href={r.href} aria-current={i === chosen ? "true" : undefined} data-construction={r.unbuilt ? "" : undefined}>
+                <strong>{r.title}</strong>
+                <span>{r.href}</span>
+                {r.snippet && <em>{r.snippet}</em>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
