@@ -30,7 +30,7 @@ There isn't enough time in the world to live on autopilot. We exist to create, n
 
 I share a similar gripe with embarrassment. Go make a fool of yourself! Slip, fall, eat shit. Ball out!
 
-So I try to be intentional, which in practice means setting goals and running my life off my calendar, religiously.
+For me, being intentional means setting goals and running my life off my calendar, religiously.
 
 I'm not perfect at it. I still consume way too much, and I struggle even more with being chalant, but I'd rather try and fall short than not try at all.
 
