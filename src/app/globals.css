@@ -256,8 +256,7 @@ a[data-construction]::before {
   line-height: 0.85;
 }
 
-/* the one round thing on the site: an app's icon before a link to it, never
-   on a line apart from its name */
+/* an app's icon before a link to it, never on a line apart from its name */
 a.with-icon {
   white-space: nowrap;
 }
@@ -268,7 +267,6 @@ a.with-icon {
   height: 1em;
   margin-right: 0.3em;
   vertical-align: -0.12em;
-  border-radius: 22%;
 }
 
 .diagram {
@@ -442,12 +440,7 @@ article .footnotes h2 {
 .clip {
   position: relative;
   display: block;
-  width: 100%;
   margin: 1.5rem 0;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: none;
   cursor: pointer;
 }
 
@@ -457,10 +450,15 @@ article .footnotes h2 {
   height: auto;
 }
 
-.clip-sound {
+.clip-controls {
   position: absolute;
   right: 8px;
   bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.clip-controls button {
   display: grid;
   place-items: center;
   width: 34px;
@@ -473,7 +471,20 @@ article .footnotes h2 {
   cursor: pointer;
 }
 
-.clip[aria-pressed="true"] .clip-sound {
+.clip-controls button[aria-pressed="true"] {
   background: #fff;
   color: var(--blue);
+}
+
+/* full screen is for a laptop or larger; a phone has its own */
+.clip-fullscreen {
+  visibility: hidden;
+  position: absolute;
+}
+
+@media (min-width: 1024px) {
+  .clip-controls .clip-fullscreen {
+    visibility: visible;
+    position: static;
+  }
 }

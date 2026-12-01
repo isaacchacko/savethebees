@@ -15,12 +15,14 @@ const BLOCKS: Record<string, () => React.ReactNode> = {
   albums: () => <Albums albums={JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "music.json"), "utf8")).albums} />,
 }
 
-/** public/icons/<host>.png for a link's host, or its parent domain's (nas.ugreen.com → ugreen.com). */
+/** public/icons/<host>.svg or .png for a link's host, or its parent domain's (nas.ugreen.com → ugreen.com). */
 function iconOf(href?: string): string | undefined {
   if (!href?.startsWith("http")) return undefined
   const host = new URL(href).hostname.replace(/^www\./, "")
   for (const name of [host, host.split(".").slice(-2).join(".")]) {
-    if (fs.existsSync(path.join(PUBLIC, "icons", `${name}.png`))) return `/icons/${name}.png`
+    for (const ext of ["svg", "png"]) {
+      if (fs.existsSync(path.join(PUBLIC, "icons", `${name}.${ext}`))) return `/icons/${name}.${ext}`
+    }
   }
 }
 
@@ -43,10 +45,10 @@ function Text({ children }: { children: string }) {
     <Markdown
       remarkPlugins={[remarkGfm]}
       components={{
-        a: ({ href, children }) => {
+        a: ({ node, href, children, ...rest }) => {
           const icon = iconOf(href)
           return (
-            <a href={href} className={icon ? "with-icon" : undefined}>
+            <a {...rest} href={href} className={icon ? "with-icon" : rest.className}>
               {icon && <img className="favicon" src={icon} alt="" width={16} height={16} />}
               {children}
             </a>
