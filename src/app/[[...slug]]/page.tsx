@@ -59,16 +59,17 @@ export default async function PageView({ params }: Props) {
       </nav>
       <main>
         <h1>{page.title}</h1>
-        {page.body && (
-          <article>
-            <Prose>{page.body}</Prose>
-          </article>
-        )}
-        {page.children.length > 0 && (
-          <section className="index" aria-label="index">
-            <Tree page={page} />
-          </section>
-        )}
+        <Prose
+          index={
+            page.children.length > 0 && (
+              <section className="index" aria-label="index">
+                <Tree page={page} />
+              </section>
+            )
+          }
+        >
+          {page.body}
+        </Prose>
       </main>
     </>
   )

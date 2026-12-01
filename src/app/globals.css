@@ -491,19 +491,6 @@ article .footnotes h2 {
   }
 }
 
-/* ---------- a dropdown that picks which section shows ---------- */
-
-
-.choose-root {
-  display: contents;
-}
-
-.choose {
-  display: block;
-  margin: 0 0 1em;
-}
-
-
 /* ---------- a fold, closed until opened ---------- */
 
 .details {

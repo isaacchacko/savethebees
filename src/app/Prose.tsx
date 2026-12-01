@@ -4,7 +4,6 @@ import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import Albums from "./Albums"
 import Carousel from "./Carousel"
-import Choose from "./Choose"
 import Steps from "./Steps"
 import Clip from "./Clip"
 import NowPlaying from "./NowPlaying"
@@ -31,55 +30,51 @@ function iconOf(href?: string): string | undefined {
 const DIRECTIVE = /^::([\w-]+)(?: +(.+))?$/m
 const NOTE = /^\[\^([^\]]+)\]:[ \t]*(.+)$/gm
 
-/** A footnote's text, and the `## section` it was written under ("" above any). */
-type Notes = Map<string, { text: string; home: string }>
+type Notes = Map<string, string>
 
 /**
- * A page's markdown, with its `::name` lines swapped for BLOCKS. `::choose
- * <label>` makes the `## sections` after it, to the end, a dropdown, one shown
- * at a time. `::details <summary>` folds what follows, up to `::end`, under
- * its summary, closed. `::carousel` shows the `### slides` after it, up to
- * `::end`, one at a time. `::steps <name>` walks through data/steps/<name>.json.
+ * A page's markdown, with its `::name` lines swapped for BLOCKS. `::details
+ * <summary>` folds what follows, up to `::end`, under its summary, closed.
+ * `::carousel` shows the `### slides` after it, up to `::end`, one at a time.
+ * `::steps <name>` walks through data/steps/<name>.json.
  *
- * A footnote is listed at the foot of the section it's written under, so it
- * comes and goes with that section; a reference to it can be anywhere.
+ * Footnotes are listed at the foot of the page, under its index. A reference
+ * to one on another page is `[^/path#label]`.
  */
-export default function Prose({ children }: { children: string }) {
+export default function Prose({ children, index }: { children: string; index?: React.ReactNode }) {
   const notes: Notes = new Map()
-  const choose = children.search(/^::choose\b/m)
-  for (const m of children.matchAll(NOTE)) {
-    const above = choose === -1 || m.index < choose ? "" : [...children.slice(choose, m.index).matchAll(/^## +(.+)$/gm)].at(-1)?.[1].trim() ?? ""
-    notes.set(m[1], { text: m[2], home: above })
-  }
+  for (const m of children.matchAll(NOTE)) notes.set(m[1], m[2])
+  const cited = new Set([...children.matchAll(/\[\^([^\]/]+)\](?!:)/g)].map((m) => m[1]))
   return (
     <>
-      <Body notes={notes}>{children.replace(NOTE, "")}</Body>
-      <Footnotes notes={notes} home="" />
+      {children.trim() && (
+        <article>
+          <Body notes={notes} cited={cited}>{children.replace(NOTE, "")}</Body>
+        </article>
+      )}
+      {index}
+      {notes.size > 0 && (
+        <article>
+          <Footnotes notes={notes} cited={cited} />
+        </article>
+      )}
     </>
   )
 }
 
-function Body({ children, notes }: { children: string; notes: Notes }) {
+function Body({ children, notes, cited }: { children: string; notes: Notes; cited: Set<string> }) {
   const found = DIRECTIVE.exec(children)
   if (!found) return <Text notes={notes}>{children}</Text>
   const [line, name, arg] = found
   const before = <Text notes={notes}>{children.slice(0, found.index)}</Text>
   const rest = children.slice(found.index + line.length)
-  if (name === "choose") {
-    return (
-      <>
-        {before}
-        <Choose label={arg} options={sections(rest, notes)} />
-      </>
-    )
-  }
   if (name === "steps") {
     const steps = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "steps", `${arg}.json`), "utf8"))
     return (
       <>
         {before}
         <Steps steps={steps} />
-        <Body notes={notes}>{rest}</Body>
+        <Body notes={notes} cited={cited}>{rest}</Body>
       </>
     )
   }
@@ -87,12 +82,12 @@ function Body({ children, notes }: { children: string; notes: Notes }) {
     const end = rest.search(/^::end$/m)
     const parts = (end === -1 ? rest : rest.slice(0, end)).split(/^### +(.+)$/m)
     const slides = []
-    for (let i = 1; i < parts.length; i += 2) slides.push({ title: parts[i].trim(), content: <Body notes={notes}>{parts[i + 1]}</Body> })
+    for (let i = 1; i < parts.length; i += 2) slides.push({ title: parts[i].trim(), content: <Body notes={notes} cited={cited}>{parts[i + 1]}</Body> })
     return (
       <>
         {before}
         <Carousel slides={slides} />
-        {end !== -1 && <Body notes={notes}>{rest.slice(end + "::end".length)}</Body>}
+        {end !== -1 && <Body notes={notes} cited={cited}>{rest.slice(end + "::end".length)}</Body>}
       </>
     )
   }
@@ -104,10 +99,10 @@ function Body({ children, notes }: { children: string; notes: Notes }) {
         <details className="details">
           <summary>{arg}</summary>
           <div>
-            <Body notes={notes}>{end === -1 ? rest : rest.slice(0, end)}</Body>
+            <Body notes={notes} cited={cited}>{end === -1 ? rest : rest.slice(0, end)}</Body>
           </div>
         </details>
-        {end !== -1 && <Body notes={notes}>{rest.slice(end + "::end".length)}</Body>}
+        {end !== -1 && <Body notes={notes} cited={cited}>{rest.slice(end + "::end".length)}</Body>}
       </>
     )
   }
@@ -115,42 +110,27 @@ function Body({ children, notes }: { children: string; notes: Notes }) {
     <>
       {before}
       {BLOCKS[name]?.()}
-      <Body notes={notes}>{rest}</Body>
+      <Body notes={notes} cited={cited}>{rest}</Body>
     </>
   )
 }
 
-function sections(md: string, notes: Notes) {
-  const parts = md.split(/^## +(.+)$/m)
-  const options = []
-  for (let i = 1; i < parts.length; i += 2) {
-    const title = parts[i].trim()
-    options.push({
-      title,
-      content: (
-        <>
-          <Body notes={notes}>{parts[i + 1]}</Body>
-          <Footnotes notes={notes} home={title} />
-        </>
-      ),
-    })
-  }
-  return options
-}
-
-/** The footnotes written under one section, linked to and from their references. */
-function Footnotes({ notes, home }: { notes: Notes; home: string }) {
-  const here = [...notes].filter(([, n]) => n.home === home)
-  if (!here.length) return null
+/** The page's footnotes, linked back to their references on it. */
+function Footnotes({ notes, cited }: { notes: Notes; cited: Set<string> }) {
   return (
     <section className="footnotes">
       <ol>
-        {here.map(([label, n]) => (
+        {[...notes].map(([label, text]) => (
           <li key={label} id={`user-content-fn-${label}`}>
-            <Text notes={new Map()}>{n.text}</Text>{" "}
-            <a href={`#user-content-fnref-${label}`} aria-label="back to the text">
-              ↩
-            </a>
+            <Text notes={new Map()}>{text}</Text>
+            {cited.has(label) && (
+              <>
+                {" "}
+                <a href={`#user-content-fnref-${label}`} aria-label="back to the text">
+                  ↩
+                </a>
+              </>
+            )}
           </li>
         ))}
       </ol>
@@ -168,13 +148,23 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
   if (!children.trim()) return null
   // the notes it refers to ride along so the references resolve; their list is Footnotes'
   const cited = [...children.matchAll(/\[\^([^\]]+)\](?!:)/g)].map((m) => m[1]).filter((l) => notes.has(l))
-  const md = children + cited.map((l) => `\n\n[^${l}]: ${notes.get(l)!.text}`).join("")
+  let n = 0
+  const md =
+    children.replace(/\[\^(\/[^\]#]+)#([^\]]+)\]/g, (_, page, label) => `[${++n}](${page}#user-content-fn-${label} "footnote")`) +
+    cited.map((l) => `\n\n[^${l}]: ${notes.get(l)}`).join("")
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
       components={{
         section: ({ node, ...props }) => (props.className?.includes("footnotes") ? null : <section {...props} />),
         a: ({ node, href, children, ...rest }) => {
+          if (rest.title === "footnote") {
+            return (
+              <sup>
+                <a href={href}>{children}</a>
+              </sup>
+            )
+          }
           const icon = iconOf(href)
           return (
             <a {...rest} href={href} className={icon ? "with-icon" : rest.className}>
