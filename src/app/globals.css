@@ -1,9 +1,43 @@
+/* Helvetica where the device has it; elsewhere a free Helvetica clone, never a default font */
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: url("/fonts/heros-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: url("/fonts/heros-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: url("/fonts/heros-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: url("/fonts/heros-bolditalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   --blue: #1739ea;
   --ink: #ffffff;
   --muted: #d7dfff;
   --rule: #ffffff85;
-  --bar-height: 3rem;
+  /* bare "Helvetica" is left out: Windows quietly swaps it for Arial */
+  --sans: "Helvetica Neue", "TeX Gyre Heros", sans-serif;
   /* a third of the window, but never too narrow to read on a phone */
   --column: min(100% - 2rem, max(33.333vw, 22rem));
 }
@@ -18,14 +52,11 @@
   color: var(--blue);
 }
 
-html {
-  scroll-padding-top: calc(var(--bar-height) + 1rem);
-}
-
 body {
   margin: 0;
   background: var(--blue);
   color: var(--ink);
+  font-family: var(--sans);
   font-size: clamp(17px, 1.25vw, 20px);
   line-height: 1.45;
 }
@@ -34,88 +65,25 @@ a {
   color: var(--ink);
 }
 
-.crumbbar {
+/* the Game of Life, under everything */
+.life {
   position: fixed;
-  inset: 0 0 auto;
-  z-index: 10;
-  height: var(--bar-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--blue);
-  border-bottom: 1px solid var(--rule);
-  font-size: 16px;
-}
-
-.crumbbar-row {
-  width: var(--column);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.load-time {
-  flex: none;
-  color: #fff;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.7;
-}
-
-.crumbbar ol {
-  display: flex;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  white-space: nowrap;
-}
-
-.crumbbar li {
-  display: flex;
-  min-width: 0;
-}
-
-/* the page's own crumb keeps its room; the trail before it gives way */
-.crumbbar li:last-child {
-  flex-shrink: 0;
-}
-
-.crumbbar li + li::before {
-  content: "/";
-  margin: 0 0.6rem;
-  color: #fff;
-  opacity: 0.55;
-}
-
-.crumbbar a {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: #fff;
-  text-decoration: none;
-}
-
-.crumbbar a:hover,
-.crumbbar a[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-}
-
-.crumbbar a[aria-current="page"] {
-  font-weight: 600;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
 }
 
 main {
   width: var(--column);
   margin: 0 auto;
-  padding: calc(var(--bar-height) + 2.5rem) 0 4rem;
+  padding: 2.5rem 0 4rem;
 }
 
 /* the title is set like danny5050's name: Helvetica Neue, regular, very tight */
 h1 {
   margin: 0 0 0.45em;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: clamp(40px, 5vw, 64px);
   font-weight: 400;
   font-synthesis: none;
@@ -138,56 +106,41 @@ h3 {
 
 .index {
   margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--rule);
 }
 
-.tree {
-  --line: 1px solid var(--ink);
-  --row: 1.6em;
-  line-height: var(--row);
-}
-
-.tree ul {
+.index ul {
   margin: 0;
-  padding: 0 0 0 0.45em;
-  list-style: none;
+  padding-left: 1.2em;
 }
 
-/* each branch: an elbow into its name, and the trunk running on past it to
-   the next sibling, as `tree` draws ├── and └── */
-.tree li {
-  position: relative;
-  padding-left: 1.6em;
-}
-
-.tree li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1.2em;
-  height: calc(var(--row) / 2);
-  border-left: var(--line);
-  border-bottom: var(--line);
-}
-
-.tree li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: calc(var(--row) / 2);
-  bottom: 0;
-  border-left: var(--line);
+.index li {
+  margin: 0.25em 0;
 }
 
 .index a {
   color: var(--ink);
+  text-decoration: none;
   text-underline-offset: 3px;
 }
 
 .index a:hover {
+  text-decoration: underline;
   text-decoration-thickness: 2px;
+}
+
+.index time {
+  margin-left: 0.6em;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a post's date, just under its title */
+.posted {
+  display: block;
+  margin: -0.2em 0 1.4em;
+  color: var(--muted);
+  font-size: 0.9em;
 }
 
 article p {
@@ -200,6 +153,15 @@ article a {
 
 article a:hover {
   text-decoration-thickness: 2px;
+}
+
+/* a list of links reads as links without the underline */
+article li a {
+  text-decoration: none;
+}
+
+article li a:hover {
+  text-decoration: underline;
 }
 
 /* ---------- pages not built yet ---------- */
@@ -271,7 +233,6 @@ a[data-construction]::before {
 }
 
 .construction-code {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 64px;
   font-synthesis: none;
   letter-spacing: -0.06em;
@@ -313,6 +274,31 @@ article ul {
 
 article li {
   margin: 0.25em 0;
+}
+
+article pre {
+  margin: 0 0 1em;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+  background: #0000002e;
+  border-radius: 6px;
+  font-size: 0.8em;
+  line-height: 1.5;
+}
+
+article code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+article pre code {
+  font-size: inherit;
+}
+
+article :not(pre) > code {
+  padding: 0.1em 0.3em;
+  background: #0000002e;
+  border-radius: 4px;
 }
 
 /* ---------- music ---------- */
@@ -780,3 +766,4 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   font-size: inherit;
   opacity: 1;
 }
+

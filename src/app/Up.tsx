@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { go, heading, landed, leaving, moving } from "./steer"
+import { go, heading, landed, leaving } from "./steer"
 
 /** Esc goes up the site map one level, unless something else on the page spent it. */
 export default function Up() {
@@ -28,11 +28,9 @@ export default function Up() {
     }
     document.addEventListener("keydown", key)
     document.addEventListener("click", click, true)
-    addEventListener("popstate", moving)
     return () => {
       document.removeEventListener("keydown", key)
       document.removeEventListener("click", click, true)
-      removeEventListener("popstate", moving)
     }
   }, [])
   return null

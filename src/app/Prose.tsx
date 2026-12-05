@@ -3,6 +3,7 @@ import path from "path"
 import Link from "next/link"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import { parseGraph, renderSvg, settle } from "@isaacchacko/graph"
 import Albums from "./Albums"
 import Carousel from "./Carousel"
 import Steps from "./Steps"
@@ -144,6 +145,19 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
       remarkPlugins={[remarkGfm]}
       components={{
         section: ({ node, ...props }) => (props.className?.includes("footnotes") ? null : <section {...props} />),
+        // a ```graph block is drawn with isaacchacko/graph, laid out here at build time
+        pre: ({ node, ...props }) => {
+          const code = node?.children[0]
+          const lang = code?.type === "element" ? (code.properties.className as string[] | undefined)?.[0] : undefined
+          if (lang !== "language-graph" || code?.type !== "element" || code.children[0]?.type !== "text") return <pre {...props} />
+          const { data } = parseGraph(code.children[0].value)
+          const svg = renderSvg(
+            settle(data),
+            { arrows: true, textSize: 2.2, linkThickness: 1.5, theme: { background: null, node: "#fff", link: "#ffffff80", text: "#fff", accent: "#39ff14", fontFamily: "inherit" } },
+            { padding: 90, transparent: true },
+          )
+          return <span className="diagram" role="img" dangerouslySetInnerHTML={{ __html: svg }} />
+        },
         a: ({ node, href, children, ...rest }) => {
           if (href?.startsWith("/") && !/\.\w+$/.test(href.split("#")[0])) {
             return (

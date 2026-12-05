@@ -16,8 +16,8 @@ const nextConfig: NextConfig = {
       { source: "/arch", destination: "/selfhosting/arch", permanent: true },
       { source: "/collections/music", destination: "/music", permanent: true },
       { source: "/tracking", destination: "/running", permanent: true },
-      { source: "/:old(learnings|dumps)/:post*", destination: "/blog", permanent: true },
-      { source: "/blog/:post+", destination: "/blog", permanent: true },
+      { source: "/:old(learnings|dumps)", destination: "/blog", permanent: true },
+      { source: "/:old(learnings|dumps)/:post", destination: "/blog/:post", permanent: true },
     ]
   },
 }
