@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Fragment } from "react"
 import { notFound } from "next/navigation"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
 import Prose from "../Prose"
@@ -25,6 +26,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A frontmatter date, `2026-10-25`, as `Oct 25, 2026`. */
 const day = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+
+/** Dated pages under month headers; the year shows when it differs from the one above. */
+function Months({ pages }: { pages: Page[] }) {
+  const months: { key: string; label: string; pages: Page[] }[] = []
+  let year = String(new Date().getUTCFullYear())
+  for (const p of [...pages].sort((a, b) => b.date!.localeCompare(a.date!))) {
+    const key = p.date!.slice(0, 7)
+    if (months.at(-1)?.key !== key) {
+      const month = new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })
+      const y = key.slice(0, 4)
+      months.push({ key, label: y === year ? month : `${month} ${y}`, pages: [] })
+      year = y
+    }
+    months.at(-1)!.pages.push(p)
+  }
+  return months.map((m) => (
+    <Fragment key={m.key}>
+      <h3>{m.label}</h3>
+      <Pages pages={m.pages} />
+    </Fragment>
+  ))
+}
 
 /** What's under a page, as a bulleted list nested the way the pages are. */
 function Pages({ pages }: { pages: Page[] }) {
@@ -60,7 +83,7 @@ export default async function PageView({ params }: Props) {
         index={
           !home && page.children.length > 0 && (
             <section className="index" aria-label="index">
-              <Pages pages={page.children} />
+              {page.children.every((p) => p.date) ? <Months pages={page.children} /> : <Pages pages={page.children} />}
             </section>
           )
         }
