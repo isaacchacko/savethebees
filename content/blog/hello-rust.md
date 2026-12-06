@@ -9,7 +9,9 @@ description: It's rustin' time
 
 Today I decided to hand code, which is rare for me. I'd never made [donut.c](https://www.a1k0n.net/2006/09/15/obfuscated-c-donut.html) before, and I'd never written Rust before, so I thought "why the hell not!"
 
-Ironically, the inspiration was a lack of motivation to use AI. I wanted to feel less like a meat proxy, and I had undeniable envy watching hayyoth on YouTube spawn a webcam, pop open vim, smoke his cig, and hammer out random bullshit.
+Ironically, the inspiration was a lack of motivation to use AI. I wanted to feel less like a meat proxy, and I had undeniable envy watching [hayyoth](https://www.youtube.com/@hayyoth-org) on YouTube spawn a webcam, pop open vim, smoke his cig, and hammer out random bullshit.
+
+[![hayyoth smoking while writing C in vim](/images/hayyoth-smoking.webp "hayyoth, building cal in C")](https://www.youtube.com/watch?v=xRZHl1B8wFc&t=200s)
 
 I originally wanted to challenge myself to use no AI at all, but a) I'm too used to Gemini in Google search, and b) I didn't have it in me to debug the code when it failed silently, so I slammed the whole thing into Claude. To cut myself some slack, I did tell Claude to only give me a hint! To not cut myself some slack, I did copy a few magic-number lines from Claude to make the donut fit my screen better. Outside of that, I leaned on the wonderful [Rust docs](https://doc.rust-lang.org/book/) and, of course, the [donut.c explanation](https://www.a1k0n.net/2011/07/20/donut-math.html). I refrained from reading the code snippets at the bottom of that page, which cost me some critical detail that isn't in the prose above them (partly why I had to plead with Claude!).
 
