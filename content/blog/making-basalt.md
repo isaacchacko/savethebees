@@ -7,6 +7,21 @@ description: Philosophy of Basalt, Why not Quartz, learnings of Basalt, and futu
 
 ![The Giant's Causeway: basalt columns, worn into hexagons, stepping down into the sea](/images/making-basalt-causeway.webp "The Giant's Causeway, ~60 million years old. Mine's a day old")
 
+## Update 2026-12-05
+
+This was a dumb project!
+
+I slopped it all the way through (of course with my opinions and taste) within one night. In hindsight, I'm not happy with my result. I also realize that I like to reinvent my website more often than I think, and it's not worth continuously updating basalt just so i can update savethebees.
+
+I think it's a good concept on paper: defining your own online textbook standard. But I think
+
+1. I need to have better design taste
+2. I can't use the textbook standard it as a basis for my personal website
+
+I'll still leave this post up as a cautionary tale to myself.
+
+---
+
 TL;DR: I ignored existing solutions and made my own markdown → static site generator overnight. Now, my solution is perfectly tailored to my needs and looks great. I should do this more often.
 
 ## Philosophy

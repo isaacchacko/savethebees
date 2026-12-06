@@ -27,26 +27,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const day = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
 
-/** Dated pages under month headers; the year shows when it differs from the one above. */
+/** Dated pages under month headers; the last month of each year carries the year. */
 function Months({ pages }: { pages: Page[] }) {
-  const months: { key: string; label: string; pages: Page[] }[] = []
-  let year = String(new Date().getUTCFullYear())
+  const months: { key: string; pages: Page[] }[] = []
   for (const p of [...pages].sort((a, b) => b.date!.localeCompare(a.date!))) {
     const key = p.date!.slice(0, 7)
-    if (months.at(-1)?.key !== key) {
-      const month = new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })
-      const y = key.slice(0, 4)
-      months.push({ key, label: y === year ? month : `${month} ${y}`, pages: [] })
-      year = y
-    }
+    if (months.at(-1)?.key !== key) months.push({ key, pages: [] })
     months.at(-1)!.pages.push(p)
   }
-  return months.map((m) => (
-    <Fragment key={m.key}>
-      <h3>{m.label}</h3>
-      <Pages pages={m.pages} />
-    </Fragment>
-  ))
+  return months.map((m, i) => {
+    const month = new Date(`${m.key}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })
+    const year = m.key.slice(0, 4)
+    const ticks = months[i + 1]?.key.slice(0, 4) !== year
+    return (
+      <Fragment key={m.key}>
+        <h3>{ticks ? `${month} ${year}` : month}</h3>
+        <Pages pages={m.pages} />
+      </Fragment>
+    )
+  })
 }
 
 /** What's under a page, as a bulleted list nested the way the pages are. */
