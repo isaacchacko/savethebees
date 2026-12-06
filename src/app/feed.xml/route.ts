@@ -1,6 +1,6 @@
 import { hrefOf, trail } from "@/lib/pages"
 
-const SITE = "https://www.isaacchacko.com"
+const SITE = "https://isaacchacko.com"
 
 export const dynamic = "force-static"
 
