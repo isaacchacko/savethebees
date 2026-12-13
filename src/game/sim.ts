@@ -109,8 +109,11 @@ export interface Unit {
   want?: { dx: number; dz: number; face?: number }
   fall: number
   cover?: { x: number; z: number }
-  /** the ground level of the line is read once, before the first cell goes in, so the wall can't raise its own floor */
-  anchor?: { x: number; z: number; dx: number; dz: number; floor: number }
+  /**
+   * The line an engineer is walling: its middle, the way it faces, and its ground level, read once so the wall
+   * can't raise its own floor. It keeps its line through cover breaks and a change of target, until it's far away.
+   */
+  line?: { x: number; z: number; dx: number; dz: number; floor: number }
   route?: { gx: number; gz: number; points: { x: number; y: number; z: number }[]; version: number; t: number }
   body: RAPIER.RigidBody
   collider: RAPIER.Collider
@@ -477,7 +480,6 @@ export class Match {
         if (u.act?.key !== key) {
           u.act = { key, action: r.then, t: 0, point: this.placeOf(u, r.then.target) }
           u.cover = undefined
-          u.anchor = undefined
         }
         return
       }
@@ -496,7 +498,6 @@ export class Match {
         if (u.act?.target !== o?.id || u.act?.action.verb !== v) u.steady = 0
         u.act = { key, action: r.then, target: o?.id, t: 0 }
         u.cover = undefined
-        u.anchor = undefined
       }
       return
     }
@@ -737,30 +738,47 @@ export class Match {
         return
       }
       case "wall off": {
-        // a line across the way the target would come, built out from its middle, a cell at a time
         const t = this.terrain
-        if (!u.anchor) {
-          const d = toward.d || 1
-          const x = u.x + (toward.dx / d) * 1.5
-          const z = u.z + (toward.dz / d) * 1.5
+        const d = toward.d || 1
+        const dx = toward.dx / d
+        const dz = toward.dz / d
+        const line = u.line
+        // keep the line while it still stands between the engineer and what it walls off; a new one only if there's
+        // none, it's far away, or the target has got round behind it
+        const behind = line && p ? (p.x - line.x) * line.dx + (p.z - line.z) * line.dz < 0 : false
+        if (!line || this.dist(u, line) > WALL_REACH + 4 || behind) {
+          let x = u.x + dx * 1.5
+          let z = u.z + dz * 1.5
+          // fall in with an ally's line facing the same way close by, so the engineers build one barricade
+          for (const o of this.units) {
+            const l = o.line
+            if (o === u || !l || !this.alive(o) || o.team !== u.team || l.dx * dx + l.dz * dz < 0.9) continue
+            const ahead = (x - l.x) * l.dx + (z - l.z) * l.dz
+            if (Math.abs(ahead) > 2.5) continue
+            x -= ahead * l.dx
+            z -= ahead * l.dz
+            break
+          }
           const [i, , k] = t.cellOf(x, 0, z)
-          // the earth under the line, not any wall already standing on it
           const floor = t.ground(Math.max(0, Math.min(t.nx - 1, i)), Math.max(0, Math.min(t.nz - 1, k)))
-          u.anchor = { x, z, dx: toward.dx / d, dz: toward.dz / d, floor }
+          u.line = { x, z, dx, dz, floor }
         }
-        const w = u.anchor
-        const floor = w.floor
-        // the line goes up in courses: first every column to the height that stops feet and shots, out from the
-        // middle, so the line closes end to end; then every column to full height, which stops sight too
+        const w = u.line!
+        // the line goes up in courses: every column first to the height that stops feet and shots, then to full
+        // height, which stops sight too; within a course, the unfinished column nearest the engineer is next
         let cell: { x: number; z: number } | undefined
         for (const course of [BLOCK_CELLS, WALL_CELLS]) {
-          for (let n = 0; n <= (WALL_REACH / t.cell) * 2 && !cell; n++) {
-            const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * t.cell
-            const p = { x: w.x - w.dz * off, z: w.z + w.dx * off }
+          let best = Infinity
+          for (let n = -WALL_REACH / t.cell; n <= WALL_REACH / t.cell; n++) {
+            const p = { x: w.x - w.dz * n * t.cell, z: w.z + w.dx * n * t.cell }
             const [i, , k] = t.cellOf(p.x, 0, p.z)
-            if (i < 0 || k < 0 || i >= t.nx || k >= t.nz || t.top(i, k) - floor >= course) continue
+            if (i < 0 || k < 0 || i >= t.nx || k >= t.nz || t.top(i, k) - w.floor >= course) continue
             if (this.units.some((v) => this.alive(v) && this.dist(v, p) < STATS[v.kind].radius + t.cell)) continue
-            cell = p
+            const far = this.dist(u, p)
+            if (far < best) {
+              best = far
+              cell = p
+            }
           }
           if (cell) break
         }
@@ -770,7 +788,7 @@ export class Match {
         this.turnTo(u, Math.atan2(cell.x - u.x, cell.z - u.z), dt)
         if (a.t < FORTIFY_TIME) return
         a.t = 0
-        this.build(cell.x, cell.z, floor)
+        this.build(cell.x, cell.z, w.floor)
         return
       }
     }
