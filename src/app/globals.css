@@ -1342,3 +1342,24 @@ html[data-computer="open"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* how to move the camera, small, bottom right */
+.war-games-hint {
+  position: absolute;
+  z-index: 1;
+  right: clamp(1.5rem, 6vw, 4.5rem);
+  bottom: clamp(1.5rem, 5vh, 3rem);
+  padding: 0.1rem 0.5rem;
+  background: #0007;
+  color: #d8ffd0aa;
+  font-size: 0.75em;
+  pointer-events: none;
+}
+
+.war-games-scene canvas {
+  cursor: grab;
+}
+
+.war-games-scene canvas:active {
+  cursor: grabbing;
+}

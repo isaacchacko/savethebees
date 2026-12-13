@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { parse, type Army } from "@/game/lang"
 import { FORT, Match, STATS, STEP, loadPhysics, type Result, type Unit } from "@/game/sim"
 
@@ -516,6 +517,29 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
     }
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160)
+    // the camera circles the field slowly until someone takes it: drag to turn, right-drag to move, scroll to zoom
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const home = () => {
+      camera.position.set(Math.cos(0.9) * 30, 19, Math.sin(0.9) * 30)
+      controls.target.set(0, 0.5, 0)
+      controls.autoRotate = !still
+    }
+    const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.08
+    controls.minDistance = 8
+    controls.maxDistance = 60
+    // never under the ground
+    controls.maxPolarAngle = 1.4
+    controls.autoRotateSpeed = 0.4
+    controls.addEventListener("start", () => (controls.autoRotate = false))
+    // a double-click puts it back to circling
+    renderer.domElement.addEventListener("dblclick", home)
+    home()
+    const hint = document.createElement("div")
+    hint.className = "war-games-hint"
+    hint.textContent = "drag to turn · right-drag to move · scroll to zoom · double-click to reset"
+    el.appendChild(hint)
     const target = new THREE.WebGLRenderTarget(320, LINES, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
     const crt = new THREE.ShaderMaterial({
       uniforms: { src: { value: target.texture }, srcRes: { value: new THREE.Vector2(320, LINES) }, time: { value: 0 } },
@@ -584,8 +608,9 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
       start.current(asked.current.fight)
     })
 
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
     let acc = 0
+    /** this frame's shake, taken back off before the controls read where the camera is */
+    const shook = new THREE.Vector3()
     let last = performance.now()
     let frame = 0
     const loop = (now: number) => {
@@ -593,14 +618,18 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
       last = now
       const t = now / 1000
 
-      const angle = still ? 0.9 : 0.9 + t * 0.04
-      camera.position.set(Math.cos(angle) * 30, 19, Math.sin(angle) * 30)
+      camera.position.sub(shook)
+      shook.set(0, 0, 0)
+      // keep what it looks at over the field
+      controls.target.x = Math.max(-24, Math.min(24, controls.target.x))
+      controls.target.z = Math.max(-14, Math.min(14, controls.target.z))
+      controls.target.y = Math.max(0, Math.min(3, controls.target.y))
+      controls.update(dt)
       if (shake > 0) {
         shake -= dt
-        camera.position.x += (Math.random() - 0.5) * shake
-        camera.position.y += (Math.random() - 0.5) * shake
+        shook.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0)
+        camera.position.add(shook)
       }
-      camera.lookAt(0, 0.5, 0)
       camera.updateMatrixWorld()
 
       const m = match
@@ -718,6 +747,9 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
       alive = false
       cancelAnimationFrame(frame)
       observer.disconnect()
+      controls.dispose()
+      renderer.domElement.removeEventListener("dblclick", home)
+      hint.remove()
       clear()
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
