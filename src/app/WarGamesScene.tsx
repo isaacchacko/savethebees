@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
 import { parse, type Army } from "@/game/lang"
-import { FORT, Match, STATS, STEP, loadPhysics, type Unit } from "@/game/sim"
+import { FORT, Match, STATS, STEP, loadPhysics, type Result, type Unit } from "@/game/sim"
 
 /** Lines the scene renders at, before the CRT pass scales it up. */
 const LINES = 320
@@ -269,8 +269,30 @@ function say(m: Match, u: Unit) {
  * a time, and every crater, wall, shot and fall on screen is the engine's own.
  * When one side is down, the next pair of platoons takes the field.
  */
-export default function WarGamesScene() {
+export interface Fight {
+  mine: Army
+  foe: Army
+  seed: number
+}
+
+export interface SceneProps {
+  /** a match to play, the player's platoon as blue; without one, the screen plays archetypes against each other */
+  fight?: Fight
+  /** how many times real time the match runs */
+  speed?: number
+  paused?: boolean
+  /** called once when a fight ends */
+  onOver?: (result: Result) => void
+}
+
+export default function WarGamesScene({ fight, speed = 1, paused = false, onOver }: SceneProps) {
   const host = useRef<HTMLDivElement>(null)
+  // what the parent asks for, read by the render loop each frame
+  const asked = useRef({ fight, speed, paused, onOver })
+  asked.current = { fight, speed, paused, onOver }
+  const start = useRef<(f?: Fight) => void>(() => {})
+
+  useEffect(() => start.current(fight), [fight])
 
   useEffect(() => {
     const el = host.current!
@@ -537,16 +559,29 @@ export default function WarGamesScene() {
     // the platoons, then the physics, then the first match
     let armies: Army[] = []
     let round = 0
+    let playing: Fight | undefined
+    let reported = false
     const nextMatch = () => {
+      if (!armies.length) return
       const pair = [armies[round % armies.length], armies[(round + 1 + Math.floor(round / armies.length)) % armies.length]]
       const [a, b] = round % 2 ? [pair[1], pair[0]] : pair
       begin(a, b, 7 + round)
       round++
     }
+    let loaded = false
+    // a fight the player asked for, or back to watching when there's none
+    start.current = (f?: Fight) => {
+      playing = f
+      reported = false
+      if (!loaded) return
+      if (f) begin(f.mine, f.foe, f.seed)
+      else nextMatch()
+    }
     Promise.all([loadPhysics(), ...PLATOONS.map((n) => fetch(`/war/${n}.war`).then((r) => r.text()))]).then(([, ...texts]) => {
       if (!alive) return
       armies = (texts as string[]).map(parse)
-      nextMatch()
+      loaded = true
+      start.current(asked.current.fight)
     })
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -570,11 +605,19 @@ export default function WarGamesScene() {
 
       const m = match
       if (m) {
+        const { speed, paused, onOver } = asked.current
         if (!m.over) {
-          acc += dt
-          while (acc >= STEP && !m.over) {
+          if (!paused) acc += dt * speed
+          // never fall more than a few frames' work behind
+          for (let n = 0; acc >= STEP && !m.over && n < 16 * speed; n++) {
             advance()
             acc -= STEP
+          }
+          acc = Math.min(acc, STEP)
+        } else if (playing) {
+          if (!reported) {
+            reported = true
+            onOver?.(m.over)
           }
         } else if (performance.now() - endedAt > 6000) nextMatch()
         syncGround()

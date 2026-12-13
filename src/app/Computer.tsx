@@ -1,10 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import dynamic from "next/dynamic"
-
-// three.js loads only when someone opens the game
-const WarGamesScene = dynamic(() => import("./WarGamesScene"), { ssr: false })
+import Play from "./Play"
 
 /** ms the zoom into the screen takes */
 const ZOOM = 900
@@ -61,6 +58,8 @@ export default function Computer() {
     // caught on the way down, so the page's own Esc (up a level) sees it handled
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
+      // Esc in the editor just leaves the field; it doesn't close the game
+      if ((e.target as Element).closest?.("textarea, input, select")) return void (e.target as HTMLElement).blur()
       e.preventDefault()
       close()
     }
@@ -94,17 +93,7 @@ export default function Computer() {
             <button className="war-games-close" aria-label="Close War Games" onClick={close} />
             <h2 className="scanlined">War Games</h2>
           </header>
-          <WarGamesScene />
-          <dl>
-            <dt>Marine</dt>
-            <dd>shoots, and moves and fires quickest</dd>
-            <dt>Tank</dt>
-            <dd>shells from range, and blasts craters in walls and ground</dd>
-            <dt>Engineer</dt>
-            <dd>builds walls and repairs tanks</dd>
-            <dt>Tech</dt>
-            <dd>heals soldiers, and is the only one who can shout</dd>
-          </dl>
+          <Play />
         </section>
       )}
     </>

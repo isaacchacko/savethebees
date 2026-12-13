@@ -1180,3 +1180,165 @@ html[data-computer="open"] {
 .war-games-board .red {
   color: #ffb0a0;
 }
+
+/* ---------- playing War Games ---------- */
+
+.war-games-modes {
+  position: absolute;
+  z-index: 2;
+  top: clamp(1.5rem, 5vh, 3rem);
+  left: 50%;
+  display: flex;
+  gap: 0.4rem;
+  transform: translateX(-50%);
+}
+
+.war-games button:not(.war-games-close) {
+  padding: 0.25rem 0.8rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0;
+  background: #0009;
+  color: #d8ffd0;
+  font: inherit;
+  font-size: 0.9em;
+  text-shadow: 0 0 6px #7dff6a99;
+  cursor: pointer;
+}
+
+.war-games button:not(.war-games-close):hover,
+.war-games button[aria-pressed="true"] {
+  background: #d8ffd0;
+  color: #0b140a;
+  text-shadow: none;
+}
+
+.war-games button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* a pane of dark glass over the field, with phosphor text */
+.war-games-panel {
+  position: absolute;
+  z-index: 2;
+  inset: clamp(4.5rem, 12vh, 6.5rem) clamp(1.5rem, 6vw, 4.5rem) clamp(1.5rem, 5vh, 3rem);
+  overflow: auto;
+  padding: 1rem 1.2rem;
+  background: #050a06e6;
+  border: 1.5px solid #d8ffd055;
+  color: #d8ffd0;
+  text-shadow: 0 0 5px #7dff6a66;
+}
+
+.war-games-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+  gap: 1.2rem;
+}
+
+.war-games-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.war-games-code textarea {
+  flex: 1;
+  min-height: 16rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #d8ffd044;
+  border-radius: 0;
+  background: #000a;
+  color: #e8ffe0;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 2;
+  resize: none;
+}
+
+.war-games-code textarea:focus {
+  outline: 1.5px solid #7dff6a;
+}
+
+.war-games-error {
+  margin: 0;
+  color: #ffb0a0;
+}
+
+.war-games-ok {
+  margin: 0;
+  color: #9fd890;
+}
+
+.war-games-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.war-games-go select {
+  border: 1px solid #d8ffd066;
+  border-radius: 0;
+  background: #000a;
+  color: #d8ffd0;
+  font: inherit;
+}
+
+.war-games-words {
+  font-size: 0.8em;
+  line-height: 1.45;
+}
+
+.war-games-words h4 {
+  margin: 0.9em 0 0.2em;
+  font-size: 1em;
+}
+
+.war-games-words h4:first-child {
+  margin-top: 0;
+}
+
+.war-games-words p {
+  margin: 0;
+}
+
+/* the language's words in the page's own type: no monospace anywhere */
+.war-games-words code {
+  font-family: inherit;
+  color: #e8ffe0;
+}
+
+.war-games-result h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.6em;
+}
+
+.war-games-tallies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+.war-games-tallies caption {
+  text-align: left;
+  font-weight: 700;
+}
+
+.war-games-tallies th,
+.war-games-tallies td {
+  padding: 0.1rem 0.8rem 0.1rem 0;
+  font-weight: 400;
+  text-align: left;
+  font-size: 0.9em;
+}
+
+@media (max-width: 720px) {
+  .war-games-editor {
+    grid-template-columns: 1fr;
+  }
+}
