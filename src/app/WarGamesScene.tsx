@@ -235,6 +235,20 @@ function wall() {
   return g
 }
 
+/** A reload bar that floats above a unit and always faces the camera: a dark track, and a fill that grows to full before the shot. */
+function meter() {
+  const g = new THREE.Group()
+  const track = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.14), new THREE.MeshBasicMaterial({ color: 0x111111, depthTest: false }))
+  const fill = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.08), new THREE.MeshBasicMaterial({ color: 0xf2f2e8, depthTest: false }))
+  fill.geometry.translate(0.41, 0, 0)
+  fill.position.set(-0.41, 0, 0.001)
+  track.renderOrder = 10
+  fill.renderOrder = 11
+  g.add(track, fill)
+  g.userData.fill = fill
+  return g
+}
+
 /** A flat dark hexagon under a unit, in place of a real shadow. */
 const blob = (r: number) => {
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 6), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 }))
@@ -404,7 +418,36 @@ export default function WarGamesScene() {
     observer.observe(el)
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-    const timers = { a: 0, b: 0, t: 0, s: 0, m: 0 }
+    const timers = { m: 0 }
+    let strafing = false
+    const shooters = [
+      {
+        unit: marineA,
+        reload: 0.5,
+        height: 2.0,
+        fire: () => tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)), undefined, Math.random() < 0.15),
+      },
+      {
+        unit: marineB1,
+        reload: 0.55,
+        height: 2.0,
+        // a target that's strafing is hard to hit; one standing still, easy
+        fire: () => tracer(tip(marineB1), muzzle(marineA, 0.9), undefined, Math.random() < (strafing ? 0.75 : 0.15)),
+      },
+      {
+        unit: marineB2,
+        reload: 0.6,
+        height: 2.0,
+        fire: () => tracer(tip(marineB2), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random())),
+      },
+      { unit: gun, reload: 0.7, height: 1.75, fire: () => tracer(tip(gun), muzzle(marineB1, 0.9), 0xa8e0ff, Math.random() < 0.2) },
+      { unit: beetle, reload: 3, height: 2.3, fire: () => shell() },
+    ].map((sh, i) => {
+      const bar = meter()
+      scene.add(bar)
+      // start them out of step, so the bars don't all fill together
+      return { ...sh, bar, left: sh.reload * (0.3 + ((i * 0.37) % 0.7)) }
+    })
     let shake = 0
     let last = performance.now()
     let frame = 0
@@ -428,7 +471,7 @@ export default function WarGamesScene() {
       marineA.position.copy(STRAFE_FROM).addScaledVector(across, sway * 1.4)
       marineA.userData.blob.position.set(marineA.position.x, 0.02, marineA.position.z)
       face(marineA, beetle)
-      const strafing = Math.abs(Math.cos(t * 1.6)) > 0.5
+      strafing = Math.abs(Math.cos(t * 1.6)) > 0.5
       for (const s of [engineer, marineA, techA, marineB1, marineB2, techB]) {
         s.userData.body.position.y = Math.sin(t * 2 + s.position.x) * 0.02
       }
@@ -437,24 +480,19 @@ export default function WarGamesScene() {
       const aim = Math.atan2(marineB1.position.x - gun.position.x, marineB1.position.z - gun.position.z)
       gun.userData.head.rotation.y = aim + Math.sin(t * 1.3) * 0.25
 
-      // marines fire in bursts, the turret steady, the scarab once a reload
-      if ((timers.a -= dt) < 0) {
-        tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)), undefined, Math.random() < 0.15)
-        timers.a = Math.random() < 0.3 ? 1.2 : 0.18
-      }
-      if ((timers.b -= dt) < 0) {
-        // a target that's strafing is hard to hit; one standing still, easy
-        tracer(tip(marineB1), muzzle(marineA, 0.9), undefined, Math.random() < (strafing ? 0.75 : 0.15))
-        tracer(tip(marineB2), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random()))
-        timers.b = Math.random() < 0.3 ? 1.4 : 0.22
-      }
-      if ((timers.t -= dt) < 0) {
-        tracer(tip(gun), muzzle(marineB1, 0.9), 0xa8e0ff, Math.random() < 0.2)
-        timers.t = 0.35
-      }
-      if ((timers.s -= dt) < 0) {
-        shell()
-        timers.s = 3
+      // each shooter's bar fills through its reload, and it fires when the bar is full
+      for (const sh of shooters) {
+        sh.left -= dt
+        if (sh.left <= 0) {
+          sh.fire()
+          sh.left = sh.reload
+        }
+        const k = 1 - sh.left / sh.reload
+        const bar = sh.bar.userData.fill as THREE.Mesh
+        bar.scale.x = Math.max(k, 0.001)
+        ;(bar.material as THREE.MeshBasicMaterial).color.set(k > 0.85 ? 0xff5a3a : 0xf2f2e8)
+        sh.bar.position.set(sh.unit.position.x, sh.height, sh.unit.position.z)
+        sh.bar.quaternion.copy(camera.quaternion)
       }
       if ((timers.m -= dt) < 0) {
         shout(techA, 0x9fe0ff)
