@@ -22,7 +22,7 @@ I'll still leave this post up as a cautionary tale to myself.
 
 ---
 
-TL;DR: I ignored existing solutions and made my own markdown → static site generator overnight. Now, my solution is perfectly tailored to my needs and looks great. I should do this more often.
+TL;DR: I ignored existing solutions and made [[basalt|my own]] markdown → static site generator overnight. Now, my solution is perfectly tailored to my needs and looks great. I should do this more often.
 
 ## Philosophy
 

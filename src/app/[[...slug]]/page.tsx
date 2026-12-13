@@ -2,8 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Fragment } from "react"
 import { notFound } from "next/navigation"
-import { all, hrefOf, trail, type Page } from "@/lib/pages"
+import { all, hrefOf, isThing, mentions, trail, type Page } from "@/lib/pages"
 import Prose from "../Prose"
+import { Mentions, Thing, Things } from "../Shelf"
 
 interface Props {
   params: Promise<{ slug?: string[] }>
@@ -73,6 +74,7 @@ export default async function PageView({ params }: Props) {
   return (
     <main>
       <h1>{page.title}</h1>
+      {isThing(page) && <Thing thing={page} />}
       {page.date && (
         <time className="posted" dateTime={page.date}>
           {day(page.date)}
@@ -80,15 +82,22 @@ export default async function PageView({ params }: Props) {
       )}
       <Prose
         index={
-          !home && page.children.length > 0 && (
+          !home && page.children.length > 0 && !page.body.includes("::shelf") && (
             <section className="index" aria-label="index">
-              {page.children.every((p) => p.date) ? <Months pages={page.children} /> : <Pages pages={page.children} />}
+              {page.children.every(isThing) ? (
+                <Things things={page.children} />
+              ) : page.children.every((p) => p.date) ? (
+                <Months pages={page.children} />
+              ) : (
+                <Pages pages={page.children} />
+              )}
             </section>
           )
         }
       >
         {page.body}
       </Prose>
+      <Mentions pages={mentions(page)} />
     </main>
   )
 }

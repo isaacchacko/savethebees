@@ -19,6 +19,7 @@ function plain(md: string): string {
       line
         .replace(/^::.*$/, "")
         .replace(/\[\^[^\]]+\]/g, "")
+        .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, name, label) => label ?? name)
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
         .replace(/^\s*(#+|-|\d+\.|>)\s+/, "")
         .replace(/[*_`]/g, "")

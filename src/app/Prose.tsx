@@ -10,12 +10,15 @@ import Steps from "./Steps"
 import Clip from "./Clip"
 import NowPlaying from "./NowPlaying"
 import { iconOf } from "@/lib/icons"
+import { all, hrefOf, REF, resolve, trail } from "@/lib/pages"
+import { Ref, Shelf } from "./Shelf"
 
 const PUBLIC = path.join(process.cwd(), "public")
 
 /** What a line of its own like `::albums` puts in a page. */
 const BLOCKS: Record<string, () => React.ReactNode> = {
   "now-playing": () => <NowPlaying />,
+  shelf: () => <Shelf kinds={trail(["shelf"])?.at(-1)?.children ?? []} />,
   albums: () => <Albums albums={JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "music.json"), "utf8")).albums} />,
 }
 
@@ -139,7 +142,13 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
   if (!children.trim()) return null
   // the notes it refers to ride along so the references resolve; their list is Footnotes'
   const cited = [...children.matchAll(/\[\^([^\]]+)\](?!:)/g)].map((m) => m[1]).filter((l) => notes.has(l))
-  const md = children + cited.map((l) => `\n\n[^${l}]: ${notes.get(l)}`).join("")
+  const pages = all()
+  // a [[ref]] becomes a link titled "ref", drawn as a Ref below; one to no page reads as its plain name
+  const linked = children.replace(REF, (_, name: string, label?: string) => {
+    const to = resolve(name, pages)
+    return to ? `[${label ?? to.title}](${hrefOf(to)} "ref")` : (label ?? name)
+  })
+  const md = linked + cited.map((l) => `\n\n[^${l}]: ${notes.get(l)}`).join("")
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
@@ -159,6 +168,8 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
           return <span className="diagram" role="img" dangerouslySetInnerHTML={{ __html: svg }} />
         },
         a: ({ node, href, children, ...rest }) => {
+          const to = rest.title === "ref" && href ? trail(href.slice(1).split("/")) : undefined
+          if (to) return <Ref to={to.at(-1)!}>{children}</Ref>
           if (href?.startsWith("/") && !/\.\w+$/.test(href.split("#")[0])) {
             return (
               <Link {...rest} href={href}>

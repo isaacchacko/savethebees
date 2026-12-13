@@ -15,6 +15,8 @@ export interface Page {
   order: string[]
   /** frontmatter `status:`, e.g. "under construction" */
   status?: string
+  /** every frontmatter field, e.g. a shelf thing's `by`, `year`, `cover` and `link` */
+  meta: Record<string, string>
   children: Page[]
 }
 
@@ -40,6 +42,7 @@ function read(file: string, fallback: string): Read {
     description: meta.description,
     status: meta.status,
     order: meta.order ? meta.order.split(",").map((s) => s.trim()) : [],
+    meta,
   }
 }
 
@@ -84,3 +87,29 @@ export function all(page: Page = root()): Page[] {
 }
 
 export const hrefOf = (page: Page) => "/" + page.slug.join("/")
+
+/** A thing on the shelf: a page in a kind of thing under /shelf, like /shelf/games/outer-wilds. */
+export const isThing = (page: Page) => page.slug[0] === "shelf" && page.slug.length === 3
+
+/** `[[name]]` or `[[name|what it reads as]]`, where name is a page's path or its last segment. */
+export const REF = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g
+
+/** The page a `[[name]]` points at: its path, else a shelf thing, else any page, with that last segment. */
+export function resolve(name: string, pages: Page[] = all()): Page | undefined {
+  const target = name.trim().replace(/^\/|\/$/g, "")
+  return (
+    pages.find((p) => p.slug.join("/") === target) ??
+    pages.find((p) => isThing(p) && p.slug.at(-1) === target) ??
+    pages.find((p) => p.slug.at(-1) === target)
+  )
+}
+
+/** The pages with a `[[ref]]` to this one. */
+export function mentions(page: Page): Page[] {
+  const href = hrefOf(page)
+  const pages = all()
+  return pages.filter((p) => hrefOf(p) !== href && [...p.body.matchAll(REF)].some((m) => {
+    const to = resolve(m[1], pages)
+    return to && hrefOf(to) === href
+  }))
+}

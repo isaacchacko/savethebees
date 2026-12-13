@@ -775,3 +775,175 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   opacity: 1;
 }
 
+
+/* ---------- shelf ---------- */
+
+/* a cover is square; one with no image is its title on a white-edged tile */
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.cover-tile {
+  display: flex;
+  align-items: flex-end;
+  padding: 0.5em;
+  border: 2px solid #fff;
+  background: #ffffff14;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  overflow: hidden;
+}
+
+/* a [[ref]] in a sentence: a cover the size of a letter, then the name */
+.ref {
+  position: relative;
+  white-space: nowrap;
+}
+
+.ref-cover {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+}
+
+.ref-cover.cover-tile {
+  padding: 0;
+  border-width: 1px;
+  font-size: 0;
+}
+
+/* its card, under it while hovered or focused, set like the 501 window */
+.ref-card {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 15;
+  display: none;
+  gap: 0.75rem;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding: 0.6rem;
+  background: var(--blue);
+  border: 2px solid #fff;
+  box-shadow: 8px 8px 0 #000;
+  white-space: normal;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.ref:hover .ref-card,
+.ref:focus-visible .ref-card {
+  display: flex;
+}
+
+.ref-card .cover {
+  flex: none;
+  width: 72px;
+}
+
+.ref-card .cover-tile,
+.thing .cover-tile {
+  padding: 0.4em;
+  font-size: 11px;
+}
+
+.thing .cover-tile {
+  font-size: 15px;
+}
+
+.ref-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+.ref-card > span:last-child > span {
+  color: var(--muted);
+}
+
+.ref-card .ref-note {
+  margin-top: 0.3em;
+  color: var(--ink) !important;
+}
+
+/* a kind's things, as covers in rows */
+.things {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 1.1rem 0.8rem;
+  margin: 0 0 1rem;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.index .things li {
+  margin: 0;
+}
+
+.things a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.things .cover {
+  margin-bottom: 0.35em;
+  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.things a:hover .cover {
+  transform: translateY(-3px);
+  box-shadow: 0 3px 0 #000;
+}
+
+.things span {
+  color: var(--muted);
+}
+
+.index h3 a {
+  text-decoration: none;
+}
+
+/* the top of a thing's page: its cover beside what it is */
+.thing {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin: 0 0 1.6rem;
+}
+
+.thing .cover {
+  flex: none;
+  width: 132px;
+}
+
+.thing-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  color: var(--muted);
+}
+
+.thing-kind {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.thing a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.mentions {
+  margin-top: 2.5rem;
+}

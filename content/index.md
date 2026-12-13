@@ -1,5 +1,5 @@
 ---
-order: running, blog, music, about, now, selfhosting
+order: running, blog, music, shelf, about, now, selfhosting
 ---
 
 # Isaac Chacko
@@ -7,6 +7,7 @@ order: running, blog, music, about, now, selfhosting
 - [Running](/running)
 - [Blog](/blog)
 - [Music](/music)
+- [Shelf](/shelf)
 - [About](/about)
 - [Now](/now)
 - [Selfhosting](/selfhosting)
