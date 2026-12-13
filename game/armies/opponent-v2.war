@@ -1,0 +1,38 @@
+army "Iron Hive v2"
+
+# Marines dodge any shot in flight, focus the tech's called target, else the weakest.
+program rifle:
+  when incoming : strafe nearest enemy
+  when reloading and nearest enemy ready and nearest enemy aiming at me : strafe nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when dying and outnumbered : retreat from nearest enemy
+  when target of "focus" in range and target of "focus" exposed : shoot target of "focus"
+  when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range : flank nearest enemy
+  when nearest enemy seen : approach nearest enemy
+  when target of "focus" seen : approach target of "focus"
+  otherwise : advance
+
+# One tank: tanks first, dodge while reloading, breach cover that hides a target.
+program heavy:
+  when nearest enemy too close : retreat from nearest enemy
+  when incoming and reloading : strafe nearest enemy
+  when nearest enemy tank in range and nearest enemy tank exposed : shoot nearest enemy tank
+  when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range and nearest enemy covered : breach nearest enemy
+  when nearest enemy seen : approach nearest enemy
+  otherwise : advance
+
+# Tech: call one focus target, then heal.
+program medic:
+  when incoming : retreat from nearest enemy
+  when nearest enemy seen and not heard "focus" : shout "focus" weakest enemy
+  when hurt ally : heal weakest hurt ally
+  otherwise : follow strongest ally
+
+units:
+  1 tank heavy
+  1 tech medic
+  5 marine rifle

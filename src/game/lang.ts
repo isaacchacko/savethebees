@@ -26,7 +26,7 @@ export interface Target {
 
 export type Cond =
   | { not: Cond }
-  | { self: "dying" | "hurt" | "fresh" | "reloading" | "ready" | "outnumbered" | "outnumbering" | "alone" }
+  | { self: "dying" | "hurt" | "fresh" | "reloading" | "ready" | "outnumbered" | "outnumbering" | "alone" | "incoming" }
   | { heard: string }
   | { target: Target; is: Predicate }
 
@@ -80,6 +80,7 @@ export type Verb =
   | "shout"
   | "advance"
   | "fall back"
+  | "breach"
 
 const VERBS: Verb[] = [
   "fortify between me and",
@@ -96,6 +97,7 @@ const VERBS: Verb[] = [
   "shout",
   "advance",
   "fall back",
+  "breach",
 ]
 
 export interface Action {
@@ -117,7 +119,7 @@ export interface Army {
 }
 
 /** What each kind costs from a platoon's budget. */
-export const COST: Record<Kind, number> = { marine: 2, engineer: 2, tech: 3, tank: 6 }
+export const COST: Record<Kind, number> = { marine: 2, engineer: 2, tech: 3, tank: 7 }
 export const BUDGET = 20
 
 export class ParseError extends Error {}
@@ -155,7 +157,7 @@ function target(ws: string[], line: number): [Target, number] {
 function cond(text: string, line: number): Cond {
   const ws = words(text)
   if (ws[0] === "not") return { not: cond(ws.slice(1).join(" "), line) }
-  if (ws.length === 1 && ["dying", "hurt", "fresh", "reloading", "ready", "outnumbered", "outnumbering", "alone"].includes(ws[0])) {
+  if (ws.length === 1 && ["dying", "hurt", "fresh", "reloading", "ready", "outnumbered", "outnumbering", "alone", "incoming"].includes(ws[0])) {
     return { self: ws[0] as "dying" }
   }
   if (ws[0] === "heard") {

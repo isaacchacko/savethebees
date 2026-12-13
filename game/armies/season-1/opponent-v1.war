@@ -1,0 +1,24 @@
+army "Iron Hive"
+
+program heavy:
+  when nearest enemy too close : retreat from nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me and reloading : strafe nearest enemy tank
+  when nearest enemy tank in range : shoot nearest enemy tank
+  when weakest enemy in range : shoot weakest enemy
+  when nearest enemy in range : shoot nearest enemy
+  when target of "focus" seen : approach target of "focus"
+  when nearest enemy seen : keep range from nearest enemy
+  otherwise : advance
+
+program scout:
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when dying : retreat from nearest enemy
+  when nearest enemy marine in range and nearest enemy marine exposed : shoot nearest enemy marine
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy seen : keep range from nearest enemy
+  when strongest ally tank seen : follow strongest ally tank
+  otherwise : advance
+
+units:
+  3 tank heavy
+  1 marine scout

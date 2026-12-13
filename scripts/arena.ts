@@ -8,7 +8,7 @@
  */
 import fs from "node:fs"
 import path from "node:path"
-import { parse, type Army } from "../src/game/lang.ts"
+import { BUDGET, COST, parse, type Army } from "../src/game/lang.ts"
 import { Match, type Result } from "../src/game/engine.ts"
 
 const [cmd, ...args] = process.argv.slice(2)
@@ -56,8 +56,8 @@ function stats(results: { result: Result; aTeam: 0 | 1 }[], who: "a" | "b") {
 
 if (cmd === "check") {
   const army = load(args[0])
-  const cost = army.units.reduce((s, u) => s + ({ marine: 2, engineer: 2, tech: 3, tank: 6 })[u.kind], 0)
-  console.log(`"${army.name}": ${army.units.length} units, cost ${cost}/20, programs ${Object.keys(army.programs).join(", ")}`)
+  const cost = army.units.reduce((s, u) => s + COST[u.kind], 0)
+  console.log(`"${army.name}": ${army.units.length} units, cost ${cost}/${BUDGET}, programs ${Object.keys(army.programs).join(", ")}`)
 } else if (cmd === "match") {
   const [fa, fb] = args
   const a = load(fa)

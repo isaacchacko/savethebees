@@ -44,7 +44,7 @@ export const STATS: Record<Kind, Stats> = {
   },
   tank: {
     hp: 340, speed: 0.9, turn: 0.6, aimTurn: 0.7, radius: 1.3, height: 1.7, vision: 18, cone: 1.4,
-    gun: { damage: 75, reload: 7, min: 3, max: 18, speed: 7, steady: 1, spread: 0.012, splash: 1.3, crater: 2 },
+    gun: { damage: 75, reload: 7, min: 3, max: 18, speed: 7, steady: 1, spread: 0.012, splash: 1, crater: 2 },
   },
   engineer: { hp: 90, speed: 1.6, turn: 6, aimTurn: 6, radius: 0.35, height: 1.5, vision: 12, cone: 1.4 },
   tech: { hp: 80, speed: 1.7, turn: 6, aimTurn: 6, radius: 0.35, height: 1.5, vision: 14, cone: 2.1 },
@@ -53,12 +53,14 @@ export const STATS: Record<Kind, Stats> = {
 /** Words the engine turns into numbers. */
 const HURT = 0.7
 const DYING = 0.3
-const HEAL_RATE = 12
+const HEAL_RATE = 16
+/** what a shell's blast does to everyone near where it lands, besides the one it hits */
+const SPLASH_DAMAGE = 25
 const HEAL_REACH = 1.5
 const SHOUT_REACH = 16
 const SHOUT_TIME = 1
 const HEARD_FOR = 6
-const FORTIFY_TIME = 1
+const FORTIFY_TIME = 0.6
 const NEAR = 3
 const ALONE = 6
 const CROWD = 10
@@ -109,6 +111,8 @@ interface Shot {
   owner: number
   team: 0 | 1
   flown: number
+  /** who it was fired at */
+  at?: number
 }
 
 export interface Result {
@@ -200,10 +204,11 @@ export class Match {
       list.forEach((u, i) => {
         const z = list.length === 1 ? 0 : -6 + (12 * i) / (list.length - 1)
         const s = STATS[u.kind]
+        // each game shuffles the start a little, so no two games play out the same
         this.units.push({
           id: this.units.length, team, kind: u.kind, program: u.program,
-          x: side * x, z: side * z, yaw: team === 0 ? Math.PI / 2 : -Math.PI / 2, turret: 0,
-          hp: s.hp, ammo: 0.5, steady: 0, strafe: 1, strafeT: 0, heard: new Map(),
+          x: side * (x + (this.rand() - 0.5)), z: side * (z + (this.rand() - 0.5) * 2), yaw: team === 0 ? Math.PI / 2 : -Math.PI / 2, turret: 0,
+          hp: s.hp, ammo: 0.3 + this.rand() * 0.5, steady: 0, strafe: this.rand() < 0.5 ? 1 : -1, strafeT: 0, heard: new Map(),
           shots: 0, hits: 0, dealt: 0, healed: 0,
         })
       })
@@ -234,6 +239,20 @@ export class Match {
       if (this.cover(u.x + (o.x - u.x) * f, u.z + (o.z - u.z) * f) >= y) return false
     }
     return true
+  }
+
+  /** True if an ally of `u` stands in the line from `u` to `o`, where a shot would hit it first. */
+  allyInTheWay(u: Unit, o: Unit) {
+    const d = this.dist(u, o)
+    const dx = (o.x - u.x) / d
+    const dz = (o.z - u.z) / d
+    return this.units.some((a) => {
+      if (a === u || a === o || !this.alive(a) || a.team !== u.team) return false
+      const along = (a.x - u.x) * dx + (a.z - u.z) * dz
+      if (along <= 0 || along >= d) return false
+      const off = Math.abs((a.x - u.x) * dz - (a.z - u.z) * dx)
+      return off < STATS[a.kind].radius + 0.15
+    })
   }
 
   sees(u: Unit, o: Unit) {
@@ -288,6 +307,7 @@ export class Match {
         case "fresh": return share(u) >= HURT
         case "reloading": return !!gun && u.ammo < 1
         case "ready": return !!gun && u.ammo >= 1
+        case "incoming": return this.shots.some((p) => p.at === u.id)
         case "alone": return !this.units.some((o) => o !== u && this.alive(o) && o.team === u.team && this.dist(u, o) < ALONE)
         case "outnumbered":
         case "outnumbering": {
@@ -460,6 +480,23 @@ export class Match {
         else this.turnTo(u, facing, dt)
         return
       }
+      case "breach": {
+        // shell the first tall cover on the line to the target, to open a way through
+        const g = s.gun
+        if (u.kind !== "tank" || !g) return
+        const n = Math.ceil(toward.d / (CELL / 2))
+        let spot: { x: number; z: number } | undefined
+        for (let i = 1; i < n && !spot; i++) {
+          const f = i / n
+          const p = { x: u.x + toward.dx * f, z: u.z + toward.dz * f }
+          if (this.cover(p.x, p.z) >= 1.15 && this.dist(u, p) >= g.min) spot = p
+        }
+        if (!spot) return
+        const yaw = Math.atan2(spot.x - u.x, spot.z - u.z)
+        u.steady = this.turnTo(u, yaw, dt, true) ? u.steady + dt : 0
+        if (u.steady >= g.steady && u.ammo >= 1) this.fire(u, { ...u, x: spot.x, z: spot.z, id: -1 } as Unit)
+        return
+      }
       case "hold":
         return
       case "advance":
@@ -474,8 +511,8 @@ export class Match {
         const g = s.gun!
         const on = u.kind === "tank" ? this.turnTo(u, facing, dt, true) : this.turnTo(u, facing, dt)
         u.steady = on ? u.steady + dt : 0
-        // hold fire while cover blocks the shot: the gun stays ready for when it clears
-        if (u.steady >= g.steady && u.ammo >= 1 && toward.d >= g.min && toward.d <= g.max && this.sees(u, o!) && this.lineOfFire(u, o!)) this.fire(u, o!)
+        // hold fire while cover or an ally blocks the shot: the gun stays ready for when it clears
+        if (u.steady >= g.steady && u.ammo >= 1 && toward.d >= g.min && toward.d <= g.max && this.sees(u, o!) && this.lineOfFire(u, o!) && !this.allyInTheWay(u, o!)) this.fire(u, o!)
         return
       }
       case "heal": {
@@ -514,7 +551,7 @@ export class Match {
     const out = STATS[u.kind].radius + 0.1
     this.shots.push({
       x: u.x + Math.sin(yaw) * out, y: u.kind === "tank" ? 1.15 : 1, z: u.z + Math.cos(yaw) * out,
-      dx: Math.sin(yaw), dz: Math.cos(yaw), gun: g, owner: u.id, team: u.team, flown: 0,
+      dx: Math.sin(yaw), dz: Math.cos(yaw), gun: g, owner: u.id, team: u.team, flown: 0, at: o.id >= 0 ? o.id : undefined,
     })
   }
 
@@ -554,7 +591,7 @@ export class Match {
       hurt(hit, p.gun.damage)
     }
     if (p.gun.splash) {
-      for (const o of this.units) if (o !== hit && this.dist(o, p) < p.gun.splash + STATS[o.kind].radius) hurt(o, p.gun.damage / 2)
+      for (const o of this.units) if (o !== hit && this.dist(o, p) < p.gun.splash + STATS[o.kind].radius) hurt(o, SPLASH_DAMAGE)
       for (let x = -p.gun.splash; x <= p.gun.splash; x += CELL)
         for (let z = -p.gun.splash; z <= p.gun.splash; z += CELL) if (Math.hypot(x, z) <= p.gun.splash) this.raise(p.x + x, p.z + z, -p.gun.crater!)
     }
