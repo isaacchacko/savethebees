@@ -162,7 +162,7 @@ function Text({ children, notes }: { children: string; notes: Notes }) {
           const { data } = parseGraph(code.children[0].value)
           const svg = renderSvg(
             settle(data),
-            { arrows: true, textSize: 2.2, linkThickness: 1.5, theme: { background: null, node: "#fff", link: "#ffffff80", text: "#fff", accent: "#39ff14", fontFamily: "inherit" } },
+            { arrows: true, textSize: 2.2, linkThickness: 1.5, theme: { background: null, node: "#111", link: "#11111180", text: "#111", accent: "#1739ea", fontFamily: "inherit" } },
             { padding: 90, transparent: true },
           )
           return <span className="diagram" role="img" dangerouslySetInnerHTML={{ __html: svg }} />

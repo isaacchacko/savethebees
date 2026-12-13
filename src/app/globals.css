@@ -32,10 +32,10 @@
 }
 
 :root {
-  --blue: #1739ea;
-  --ink: #ffffff;
-  --muted: #d7dfff;
-  --rule: #ffffff85;
+  --bg: #ffffff;
+  --ink: #111111;
+  --muted: #6b6b6b;
+  --rule: #11111140;
   /* bare "Helvetica" is left out: Windows quietly swaps it for Arial */
   --sans: "Helvetica Neue", "TeX Gyre Heros", sans-serif;
   /* a third of the window, but never too narrow to read on a phone */
@@ -46,15 +46,15 @@
   box-sizing: border-box;
 }
 
-/* selected text: neon green, the text in the page's blue */
+/* selected text: neon green */
 ::selection {
   background: #39ff14;
-  color: var(--blue);
+  color: var(--ink);
 }
 
 body {
   margin: 0;
-  background: var(--blue);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
   font-size: clamp(17px, 1.25vw, 20px);
@@ -63,16 +63,6 @@ body {
 
 a {
   color: var(--ink);
-}
-
-/* the Game of Life, under everything */
-.life {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
 }
 
 main {
@@ -191,9 +181,9 @@ a[data-construction]::before {
   position: fixed;
   z-index: 20;
   width: min(20rem, calc(100vw - 16px));
-  background: var(--blue);
-  color: #fff;
-  border: 2px solid #fff;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--ink);
   box-shadow: 8px 8px 0 #000;
 }
 
@@ -202,7 +192,7 @@ a[data-construction]::before {
   align-items: center;
   justify-content: space-between;
   padding: 0.3rem 0.4rem 0.3rem 0.75rem;
-  border-bottom: 2px solid #fff;
+  border-bottom: 2px solid var(--ink);
   font-size: 15px;
 }
 
@@ -215,7 +205,7 @@ a[data-construction]::before {
   border: none;
   border-radius: 0;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font: inherit;
   font-size: 22px;
   line-height: 1;
@@ -225,8 +215,8 @@ a[data-construction]::before {
 .construction-bar button:hover,
 .construction-bar button:focus-visible {
   outline: none;
-  background: #fff;
-  color: var(--blue);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 /* the status as a response would give it: the code big, in the title's
@@ -288,7 +278,7 @@ article pre {
   margin: 0 0 1em;
   padding: 0.8em 1em;
   overflow-x: auto;
-  background: #0000002e;
+  background: #1111110d;
   border-radius: 6px;
   font-size: 0.8em;
   line-height: 1.5;
@@ -305,7 +295,7 @@ article pre code {
 
 article :not(pre) > code {
   padding: 0.1em 0.3em;
-  background: #0000002e;
+  background: #1111110d;
   border-radius: 4px;
 }
 
@@ -376,7 +366,7 @@ a.now-playing:hover strong {
 }
 
 .album:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -399,7 +389,7 @@ button.album::after {
 
 .album[data-clip="playing"]::after {
   background: #fff;
-  color: var(--blue);
+  color: #111;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -422,7 +412,7 @@ button.album::after {
   height: 1.6rem;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--ink);
   font-size: 22px;
   line-height: 1;
   text-decoration: none;
@@ -431,8 +421,8 @@ button.album::after {
 .construction-bar a:hover,
 .construction-bar a:focus-visible {
   outline: none;
-  background: #fff;
-  color: var(--blue);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 /* ---------- footnotes and figures ---------- */
@@ -481,16 +471,16 @@ article .footnotes h2 {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 2px solid #fff;
+  border: 2px solid var(--ink);
   border-radius: 0;
-  background: var(--blue);
-  color: #fff;
+  background: var(--bg);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .clip-controls button[aria-pressed="true"] {
-  background: #fff;
-  color: var(--blue);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 /* full screen is for a laptop or larger; a phone has its own */
@@ -523,7 +513,7 @@ article .footnotes h2 {
 
 .details > div {
   padding-left: 1em;
-  border-left: 2px solid #fff;
+  border-left: 2px solid var(--ink);
 }
 
 .details > div > :last-child {
@@ -545,10 +535,10 @@ article .footnotes h2 {
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 2px solid #fff;
+  border: 2px solid var(--ink);
   border-radius: 0;
-  background: var(--blue);
-  color: #fff;
+  background: var(--bg);
+  color: var(--ink);
   font: inherit;
   font-size: 22px;
   line-height: 1;
@@ -556,8 +546,8 @@ article .footnotes h2 {
 }
 
 .pager button:hover:not(:disabled) {
-  background: #fff;
-  color: var(--blue);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .pager button:disabled {
@@ -571,7 +561,7 @@ article .footnotes h2 {
 }
 
 .pager strong {
-  color: #fff;
+  color: var(--ink);
   font-size: 1.15em;
 }
 
@@ -599,7 +589,7 @@ article .footnotes h2 {
 .steps th,
 .steps td {
   padding: 0.25em 0.5em;
-  border: 1px solid #ffffff85;
+  border: 1px solid var(--rule);
   text-align: left;
   white-space: nowrap;
 }
@@ -609,8 +599,8 @@ article .footnotes h2 {
 }
 
 .steps .lit {
-  background: #fff;
-  color: var(--blue);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .steps-notes {
@@ -632,7 +622,7 @@ article .footnotes h2 {
 .steps-ask,
 .steps-to {
   padding: 0.4em 0.6em;
-  border: 1px solid #ffffff85;
+  border: 1px solid var(--rule);
 }
 
 .steps-arrow {
@@ -670,7 +660,7 @@ article .footnotes h2 {
   aspect-ratio: auto;
   height: auto;
   object-fit: contain;
-  background: #fff;
+  background: var(--ink);
 }
 
 .carousel {
@@ -717,7 +707,7 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   border: none;
   border-radius: 0;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font: inherit;
   outline: none;
 }
@@ -730,13 +720,13 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 2px solid #fff;
+  border-top: 2px solid var(--ink);
 }
 
 .search li a {
   display: block;
   padding: 0.45em 0.75em;
-  color: #fff;
+  color: var(--ink);
   text-decoration: none;
   line-height: 1.3;
 }
@@ -744,7 +734,7 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
 /* tinted rather than inverted, so white app icons stay visible */
 .search li a[aria-current],
 .search li a:hover {
-  background: #ffffff2e;
+  background: #1111110f;
 }
 
 .search li span,
@@ -790,9 +780,9 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   display: flex;
   align-items: flex-end;
   padding: 0.5em;
-  border: 2px solid #fff;
-  background: #ffffff14;
-  color: #fff;
+  border: 2px solid var(--ink);
+  background: #11111108;
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -831,8 +821,8 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
   width: max-content;
   max-width: min(22rem, 80vw);
   padding: 0.6rem;
-  background: var(--blue);
-  border: 2px solid #fff;
+  background: var(--bg);
+  border: 2px solid var(--ink);
   box-shadow: 8px 8px 0 #000;
   white-space: normal;
   font-size: 15px;
@@ -946,4 +936,248 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
 
 .mentions {
   margin-top: 2.5rem;
+}
+
+/* ---------- the computer and War Games ---------- */
+
+:root {
+  --screen: #e4e6dc;
+  --beige: #e9e2cc;
+}
+
+/* a compact computer in the corner, with the site's hard shadow */
+.computer {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  z-index: 30;
+  width: clamp(96px, 9vw, 140px);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(6px 6px 0 #000);
+  transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), filter 0.2s;
+}
+
+.computer svg {
+  display: block;
+  width: 100%;
+}
+
+html:not([data-computer="zooming"], [data-computer="open"], [data-computer="leaving"]) .computer:hover {
+  transform: translateY(-4px);
+}
+
+.computer:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.computer-case {
+  fill: var(--beige);
+  stroke: #111;
+  stroke-width: 2;
+}
+
+.computer-bezel {
+  fill: #d6cfb7;
+  stroke: #111;
+  stroke-width: 2;
+}
+
+.computer-screen {
+  fill: var(--screen);
+  stroke: #111;
+  stroke-width: 1.5;
+}
+
+.computer-title {
+  font: 700 11px var(--sans);
+  letter-spacing: -0.03em;
+  fill: #111;
+}
+
+.computer-cursor {
+  fill: #111;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.computer-slot {
+  fill: #111;
+}
+
+.computer-vents {
+  stroke: #111;
+  stroke-width: 2;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* while it zooms in, and while the game is up, the page steps back */
+main,
+.search {
+  transition: opacity 0.4s;
+}
+
+html[data-computer="zooming"] main,
+html[data-computer="zooming"] .search,
+html[data-computer="open"] main,
+html[data-computer="open"] .search {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-computer="zooming"] .computer,
+html[data-computer="open"] .computer {
+  filter: none;
+  cursor: default;
+}
+
+html[data-computer="open"] {
+  overflow: hidden;
+}
+
+/* the screen, filling the window: one-bit black on the screen's grey */
+.war-games {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 1rem;
+  overflow-y: auto;
+  background: var(--screen);
+  color: #111;
+  animation: on 0.25s ease-out;
+}
+
+@keyframes on {
+  from {
+    opacity: 0;
+  }
+}
+
+.war-games header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 52rem);
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid #111;
+}
+
+.war-games h2 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* the close box, a plain square like an old window's */
+.war-games-close {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 2px solid #111;
+  border-radius: 0;
+  background: var(--screen);
+  cursor: pointer;
+}
+
+.war-games-close:hover,
+.war-games-close:focus-visible {
+  outline: none;
+  background: #111;
+}
+
+.board {
+  width: min(100%, 46rem);
+  margin: 1.5rem 0;
+  overflow: visible;
+}
+
+.board polygon {
+  stroke: #111;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.board-tiles polygon {
+  fill: var(--screen);
+  stroke-width: 1;
+}
+
+.piece {
+  animation: idle 2.4s ease-in-out infinite;
+}
+
+.piece-wall {
+  animation: none;
+}
+
+@keyframes idle {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* a medic's shout, rings going out across the ground */
+.shout ellipse {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shout 2.4s ease-out infinite;
+}
+
+.shout ellipse + ellipse {
+  animation-delay: 1.2s;
+}
+
+@keyframes shout {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.war-games dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  width: min(100%, 52rem);
+  margin: 0;
+  padding-top: 0.8rem;
+  border-top: 2px solid #111;
+}
+
+.war-games dt {
+  font-weight: 700;
+}
+
+.war-games dd {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .computer,
+  .piece,
+  .shout ellipse,
+  .computer-cursor {
+    animation: none;
+    transition: none;
+  }
 }
