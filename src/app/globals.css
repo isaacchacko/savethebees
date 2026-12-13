@@ -1144,3 +1144,18 @@ html[data-computer="open"] {
     transition: none;
   }
 }
+
+/* what each unit is doing, in small phosphor words above it */
+.unit-label {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -100%);
+  padding: 0 0.3em;
+  background: #000a;
+  color: #d8ffd0;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 4px #7dff6a99;
+}

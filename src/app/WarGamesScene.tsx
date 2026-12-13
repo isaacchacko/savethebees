@@ -133,33 +133,57 @@ function pine(x: number, z: number, y: number) {
   return g
 }
 
-/** A soldier: boots, fatigues, a vest in the team's color, and what the job gives them. */
+/**
+ * A soldier: boots, fatigues, a vest in the team's color, and what the job
+ * gives them, on a rig with hips, shoulders and a neck that the scene poses.
+ */
 function soldier(team: number, job: "marine" | "engineer" | "tech") {
   const g = new THREE.Group()
   const body = new THREE.Group()
   g.add(body)
-  body.add(box(0.18, 0.55, 0.2, 0x3d3a2e, -0.11, 0.28, 0), box(0.18, 0.55, 0.2, 0x3d3a2e, 0.11, 0.28, 0))
+  // a limb hangs from its joint, so turning the joint swings the limb
+  const limb = (w: number, h: number, d: number, color: number, x: number, y: number) => {
+    const joint = new THREE.Group()
+    joint.position.set(x, y, 0)
+    joint.add(box(w, h, d, color, 0, -h / 2, 0))
+    body.add(joint)
+    return joint
+  }
+  const legL = limb(0.18, 0.55, 0.2, 0x3d3a2e, -0.11, 0.55)
+  const legR = limb(0.18, 0.55, 0.2, 0x3d3a2e, 0.11, 0.55)
   body.add(box(0.5, 0.55, 0.3, team, 0, 0.83, 0))
-  body.add(box(0.14, 0.48, 0.14, team, -0.33, 0.82, 0.05), box(0.14, 0.48, 0.14, team, 0.33, 0.82, 0.05))
-  body.add(box(0.26, 0.28, 0.26, 0xc49a74, 0, 1.25, 0))
   body.add(box(0.4, 0.42, 0.16, 0x4a4636, 0, 0.85, -0.22))
+  const armL = limb(0.14, 0.48, 0.14, team, -0.33, 1.06)
+  const armR = limb(0.14, 0.48, 0.14, team, 0.33, 1.06)
+  const head = new THREE.Group()
+  head.position.y = 1.25
+  head.add(box(0.26, 0.28, 0.26, 0xc49a74))
+  body.add(head)
   if (job === "engineer") {
-    body.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 6), 0xd9a520, 0, 1.43, 0))
+    head.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 6), 0xd9a520, 0, 0.18, 0))
     body.add(box(0.3, 0.2, 0.16, 0xb03a2e, 0.42, 0.45, 0.1))
+    armR.add(box(0.05, 0.05, 0.32, 0x5a4030, 0, -0.5, 0.1), box(0.18, 0.1, 0.1, 0x55554c, 0, -0.5, 0.28))
   } else {
-    body.add(mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.14, 6), team, 0, 1.42, 0))
+    head.add(mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.14, 6), team, 0, 0.17, 0))
   }
+  let weapon: THREE.Group | undefined
   if (job === "marine") {
-    body.add(box(0.08, 0.09, 0.75, 0x2a2a2a, 0.18, 0.9, 0.35))
-    g.userData.tip = { at: body, point: new THREE.Vector3(0.18, 0.9, 0.73) }
+    weapon = new THREE.Group()
+    weapon.position.set(0.18, 0.95, 0.12)
+    weapon.add(box(0.08, 0.09, 0.75, 0x2a2a2a, 0, 0, 0.3))
+    body.add(weapon)
+    g.userData.tip = { at: weapon, point: new THREE.Vector3(0, 0, 0.68) }
   }
+  let light: THREE.Mesh | undefined
   if (job === "tech") {
     body.add(box(0.3, 0.3, 0.02, 0xeeeeee, 0, 0.88, -0.31))
     body.add(box(0.2, 0.06, 0.03, 0xc0262b, 0, 0.88, -0.32), box(0.06, 0.2, 0.03, 0xc0262b, 0, 0.88, -0.32))
     body.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 3), 0x222222, 0.15, 1.45, -0.25))
-    body.add(box(0.06, 0.06, 0.06, 0xff3030, 0.15, 1.9, -0.25))
+    light = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: 0xff3030 }))
+    light.position.set(0.15, 1.9, -0.25)
+    body.add(light)
   }
-  g.userData.body = body
+  Object.assign(g.userData, { body, legL, legR, armL, armR, head, weapon, light })
   return g
 }
 
@@ -171,12 +195,14 @@ function scarab(team: number) {
   const g = new THREE.Group()
   const body = new THREE.Group()
   g.add(body)
+  const wheels: THREE.Mesh[] = []
   for (const side of [-1, 1]) {
     body.add(box(0.42, 0.42, 2.7, 0x2b2b27, side * 0.95, 0.27, 0))
     for (let i = 0; i < 5; i++) {
       const wheel = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 6), 0x55554c, side * 1.18, 0.24, -1.0 + i * 0.5)
       wheel.rotation.z = Math.PI / 2
       body.add(wheel)
+      wheels.push(wheel)
     }
   }
   body.add(box(1.55, 0.45, 2.3, team, 0, 0.66, -0.1))
@@ -200,12 +226,15 @@ function scarab(team: number) {
   let kick = 0
   g.userData = {
     turret,
+    big: true,
     tip: { at: barrel, point: new THREE.Vector3(0, 0.02, 2.62) },
     fire() {
       kick = 1
     },
-    rumble(t: number, dt: number) {
-      body.position.y = Math.sin(t * 23) * 0.008
+    /** Idle rumble, the wheels turned by how far it drove, and the gun's kick settling. */
+    rumble(t: number, dt: number, drove: number) {
+      body.position.y = Math.sin(t * (drove ? 31 : 23)) * (drove ? 0.014 : 0.008)
+      for (const w of wheels) w.rotateY(drove / 0.19)
       kick = Math.max(0, kick - dt * 3)
       barrel.position.z = -0.3 * kick
       body.rotation.x = -0.03 * kick
@@ -304,26 +333,14 @@ export default function WarGamesScene() {
       return o
     }
 
-    const barrier = new THREE.Object3D()
-    barrier.position.set((WALL.x[0] + WALL.x[1]) / 2, 0, 0)
     const gun = place(turret(BLUE), 0.8, -4.3)
     const engineer = place(soldier(BLUE, "engineer"), 0.6, 3.4)
     const marineA = place(soldier(BLUE, "marine"), STRAFE_FROM.x, STRAFE_FROM.z)
-    const techA = place(soldier(BLUE, "tech"), -5, 1.5)
-    const beetle = place(scarab(RED), 9, 0.5, 1.5)
+    const techA = place(soldier(BLUE, "tech"), -3.5, -4)
+    const beetle = place(scarab(RED), 9.5, 0.8, 1.5)
     const marineB1 = place(soldier(RED, "marine"), 6.5, -6)
     const marineB2 = place(soldier(RED, "marine"), 5, 6)
     const techB = place(soldier(RED, "tech"), 11.5, 5.5)
-    const face = (o: THREE.Object3D, t: THREE.Object3D) => o.lookAt(t.position.x, 0, t.position.z)
-    face(beetle, barrier)
-    face(marineA, beetle)
-    face(marineB1, marineA)
-    const wallSpot = new THREE.Object3D()
-    wallSpot.position.set(2.4, 0, 2.4)
-    face(marineB2, wallSpot)
-    face(engineer, barrier)
-    face(techA, marineA)
-    face(techB, beetle)
 
     // shots, rings and blasts in flight, each with how long it has left
     const fx: { o: THREE.Mesh; life: number; age: number; tick: (k: number) => void }[] = []
@@ -333,44 +350,77 @@ export default function WarGamesScene() {
       scene.add(o)
       fx.push({ o, life, age: 0, tick })
     }
-    const muzzle = (o: THREE.Object3D, y: number) => new THREE.Vector3(o.position.x, y, o.position.z)
+    const later = (seconds: number, then: () => void) => setTimeout(() => alive && then(), seconds * 1000)
+    const chest = (o: THREE.Object3D) => new THREE.Vector3(o.position.x, 0.95, o.position.z)
     /** Where a gun's barrel ends, in the world, as it stands this frame. */
     const tip = (o: THREE.Object3D) => {
       const { at, point } = o.userData.tip as { at: THREE.Object3D; point: THREE.Vector3 }
       at.updateWorldMatrix(true, false)
       return at.localToWorld(point.clone())
     }
-    /** A bullet: a short streak that flies from the muzzle, slow enough to watch, and stops at the first solid cell. */
-    const tracer = (from: THREE.Vector3, aim: THREE.Vector3, color = 0xffe08a, miss = false) => {
-      // a miss goes wide of the target and carries on past it
-      const dir = aim.clone().sub(from).normalize()
-      if (miss) dir.applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * 0.08)
-      const reach = from.distanceTo(aim) + (miss ? 6 : 0)
-      const stop = ground.cast(from, dir, reach)
-      const to = stop ?? from.clone().addScaledVector(dir, reach)
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.5), new THREE.MeshBasicMaterial({ color }))
-      m.lookAt(dir)
-      add(m, from.distanceTo(to) / BULLET_SPEED, (k) => m.position.copy(from).lerp(to, k))
-      const flash = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }))
-      flash.position.copy(from)
-      add(flash, 0.1)
-    }
-    const shout = (o: THREE.Object3D, color: number) => {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 12), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide }))
-      ring.rotation.x = -Math.PI / 2
-      ring.position.set(o.position.x, 0.06, o.position.z)
-      add(ring, 3.2, (k) => {
-        ring.scale.setScalar(0.3 + k * 6)
-        ;(ring.material as THREE.MeshBasicMaterial).opacity = 1 - k
+    const puff = (at: THREE.Vector3, color: number, size = 0.16, life = 0.35) => {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(size), new THREE.MeshBasicMaterial({ color, transparent: true }))
+      m.position.copy(at)
+      add(m, life, (k) => {
+        m.scale.setScalar(1 + k * 2)
+        ;(m.material as THREE.MeshBasicMaterial).opacity = 1 - k
       })
     }
-    const shell = () => {
+    const streak = (from: THREE.Vector3, to: THREE.Vector3, color: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.5), new THREE.MeshBasicMaterial({ color }))
+      m.lookAt(to.clone().sub(from))
+      const flight = from.distanceTo(to) / BULLET_SPEED
+      add(m, flight, (k) => m.position.copy(from).lerp(to, k))
+      return flight
+    }
+    /**
+     * A bullet flies to where its target stood when it left the gun. A wall in
+     * the way stops it. If the target has stepped off that spot by the time it
+     * arrives, it misses and flies on past.
+     */
+    const bullet = (from: THREE.Vector3, target: THREE.Object3D | THREE.Vector3, color: number, landed: () => void) => {
+      const aim = target instanceof THREE.Vector3 ? target.clone() : chest(target)
+      const dir = aim.clone().sub(from).normalize()
+      const wall = ground.cast(from, dir, from.distanceTo(aim))
+      const to = wall ?? aim
+      puff(from, 0xfff0a0, 0.12, 0.1)
+      later(streak(from, to, color), () => {
+        if (wall) {
+          puff(wall, 0x9a8a70)
+          return landed()
+        }
+        if (target instanceof THREE.Object3D && !target.userData.big && Math.hypot(target.position.x - aim.x, target.position.z - aim.z) > 0.45) {
+          const on = ground.cast(to, dir, 8) ?? to.clone().addScaledVector(dir, 8)
+          return later(streak(to, on, color), landed)
+        }
+        puff(to, 0xff6040)
+        landed()
+      })
+    }
+    const ring = (o: THREE.Object3D, color: number) => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 12), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide }))
+      m.rotation.x = -Math.PI / 2
+      m.position.set(o.position.x, 0.06, o.position.z)
+      add(m, 3.2, (k) => {
+        m.scale.setScalar(0.3 + k * 6)
+        ;(m.material as THREE.MeshBasicMaterial).opacity = 1 - k
+      })
+    }
+    /** A green cross that rises off someone being healed. */
+    const mote = (o: THREE.Object3D) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0x7dff6a, transparent: true }))
+      m.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), m.material))
+      const from = chest(o).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.2, (Math.random() - 0.5) * 0.5))
+      add(m, 1, (k) => {
+        m.position.copy(from).setY(from.y + k * 0.9)
+        ;(m.material as THREE.MeshBasicMaterial).opacity = 1 - k
+      })
+    }
+    /** The tank's shell: straight down the barrel, no drop, to the first solid cell, which it craters. */
+    const shell = (landed: () => void) => {
       const from = tip(beetle)
       beetle.userData.fire()
-      const blast = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xffd070 }))
-      blast.position.copy(from)
-      add(blast, 0.1)
-      // straight down the barrel, no drop, to the first solid cell it meets
+      puff(from, 0xffd070, 0.35, 0.12)
       const breech = beetle.userData.tip.at.localToWorld(new THREE.Vector3(0, 0.02, 0))
       const dir = from.clone().sub(breech).normalize()
       const hit = ground.cast(from, dir, 30)
@@ -378,44 +428,318 @@ export default function WarGamesScene() {
       const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffb040 }))
       const flight = from.distanceTo(to) / SHELL_SPEED
       add(s, flight, (k) => s.position.copy(from).lerp(to, k))
-      if (!hit) return
-      setTimeout(() => {
-        if (!alive) return
-        ground.crater(hit, 0.9)
-        const boom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true }))
-        boom.position.copy(hit)
-        add(boom, 0.6, (k) => {
-          boom.scale.setScalar(1 + k * 3)
-          ;(boom.material as THREE.MeshBasicMaterial).opacity = 1 - k
-        })
-        shake = 0.25
-      }, flight * 1000)
+      later(flight, () => {
+        if (hit) {
+          ground.crater(hit, 0.9)
+          puff(hit, 0xff7a20, 0.5, 0.6)
+          shake = 0.25
+        }
+        landed()
+      })
     }
 
-    /** The engineer fortifies: one cleared cell of the wall, the nearest to it, filled back in. */
-    const fortify = () => {
+    /** The cleared wall cell an engineer should fill next: the lowest, then the nearest. */
+    const breach = (near: THREE.Vector3): [number, number, number] | undefined => {
       const [i0, , k0] = ground.cellOf(new THREE.Vector3(WALL.x[0], 0, WALL.z[0]))
       const [i1, j1, k1] = ground.cellOf(new THREE.Vector3(WALL.x[1], WALL.top, WALL.z[1]))
       let best: [number, number, number] | undefined
-      let near = Infinity
+      let score = Infinity
       for (let k = k0; k <= k1; k++)
         for (let i = i0; i <= i1; i++)
           for (let j = 0; j <= j1; j++) {
             const c = ground.centerOf(i, j, k)
             if (!inWall(c) || c.y < 0 || ground.get(i, j, k) !== EMPTY) continue
-            // fill from the bottom up, so the wall never floats
-            const d = c.distanceTo(engineer.position) + c.y * 4
-            if (d < near) {
-              near = d
+            // bottom up, so the wall never floats
+            const d = c.distanceTo(near) + c.y * 4
+            if (d < score) {
+              score = d
               best = [i, j, k]
             }
           }
-      if (!best) return
-      ground.set(...best, FORT)
-      ground.remeshAround(best[0], best[2], 1)
-      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0x9fe0ff }))
-      spark.position.copy(ground.centerOf(...best))
-      add(spark, 0.4, (k) => spark.scale.setScalar(1 + k * 2))
+      return best
+    }
+    const fortify = (cell: [number, number, number]) => {
+      ground.set(...cell, FORT)
+      ground.remeshAround(cell[0], cell[2], 1)
+      puff(ground.centerOf(...cell), 0x9fe0ff, 0.12, 0.4)
+    }
+
+    // ---- units: one action at a time, from a plan that loops ----
+
+    type Step =
+      | { do: "move"; to: () => THREE.Vector3; face?: () => THREE.Vector3; say?: string }
+      | { do: "aim"; at: () => THREE.Vector3; time: number }
+      | { do: "shoot"; fire: (landed: () => void) => void }
+      | { do: "wait"; until: () => boolean; say: string }
+      | { do: "build" }
+      | { do: "heal"; who: () => THREE.Object3D; time: number }
+      | { do: "shout"; topic: string; color: number; time: number }
+
+    interface Unit {
+      o: THREE.Object3D
+      kind: "soldier" | "tank" | "turret"
+      speed: number
+      turn: number
+      height: number
+      plan: Step[]
+      i: number
+      k: number
+      started: boolean
+      inFlight: number
+      phase: number
+      kick: number
+      drove: number
+      bar: THREE.Group
+      label: HTMLDivElement
+    }
+
+    const unit = (o: THREE.Object3D, kind: Unit["kind"], speed: number, turn: number, height: number): Unit => {
+      const bar = meter()
+      scene.add(bar)
+      const label = document.createElement("div")
+      label.className = "unit-label"
+      el.appendChild(label)
+      return { o, kind, speed, turn, height, plan: [], i: 0, k: 0, started: false, inFlight: 0, phase: 0, kick: 0, drove: 0, bar, label }
+    }
+
+    const A = unit(marineA, "soldier", 1.7, 5, 2)
+    const B1 = unit(marineB1, "soldier", 1.7, 5, 2)
+    const B2 = unit(marineB2, "soldier", 1.7, 5, 2)
+    const eng = unit(engineer, "soldier", 1.3, 4, 2)
+    const tA = unit(techA, "soldier", 1.4, 4, 2.2)
+    const tB = unit(techB, "soldier", 1.4, 4, 2.2)
+    const tank = unit(beetle, "tank", 0.8, 0.5, 2.4)
+    const sentry = unit(gun, "turret", 0, 1.2, 1.75)
+    const units = [A, B1, B2, eng, tA, tB, tank, sentry]
+
+    const yawTo = (from: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.x - from.x, to.z - from.z)
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+    /** Turn something's yaw toward a heading at a limited rate; true once it's on it. */
+    const turnTo = (o: THREE.Object3D, yaw: number, rate: number, dt: number) => {
+      const diff = wrap(yaw - o.rotation.y)
+      o.rotation.y += Math.sign(diff) * Math.min(Math.abs(diff), rate * dt)
+      return Math.abs(diff) < 0.04
+    }
+    /** Point the unit's gun at a spot: a soldier turns, a sentry turns its head, a tank its turret. */
+    const aimAt = (u: Unit, at: THREE.Vector3, dt: number) => {
+      const yaw = yawTo(u.o.position, at)
+      if (u.kind === "soldier") return turnTo(u.o, yaw, u.turn, dt)
+      const head = u.kind === "turret" ? u.o.userData.head : u.o.userData.turret
+      return turnTo(head, yaw - u.o.rotation.y, u.turn, dt)
+    }
+    const aiming = (u: Unit) => {
+      const s = u.plan[u.i]
+      return s.do === "aim" ? u.k / s.time : 0
+    }
+
+    /** Run one frame of a unit's current step, and move on when it's done. */
+    const run = (u: Unit, dt: number, t: number) => {
+      const s = u.plan[u.i]
+      const next = () => {
+        u.i = (u.i + 1) % u.plan.length
+        u.k = 0
+        u.started = false
+      }
+      const first = !u.started
+      u.started = true
+      u.drove = 0
+      const pos = u.o.position
+      switch (s.do) {
+        case "move": {
+          const to = s.to()
+          const d = new THREE.Vector3(to.x - pos.x, 0, to.z - pos.z)
+          const dist = d.length()
+          if (dist < 0.06) return next()
+          d.normalize()
+          const onIt = turnTo(u.o, s.face ? yawTo(pos, s.face()) : Math.atan2(d.x, d.z), u.turn, dt)
+          // a tank turns on the spot before it drives; a soldier turns as it walks
+          if (u.kind === "tank" && !onIt) return
+          u.drove = Math.min(u.speed * dt, dist)
+          pos.addScaledVector(d, u.drove)
+          return
+        }
+        case "aim":
+          if (aimAt(u, s.at(), dt)) u.k += dt
+          if (u.k >= s.time) next()
+          return
+        case "shoot":
+          u.kick = 1
+          u.inFlight++
+          s.fire(() => u.inFlight--)
+          return next()
+        case "wait":
+          if (s.until()) next()
+          return
+        case "build": {
+          const cell = breach(pos)
+          if (!cell) return next()
+          turnTo(u.o, yawTo(pos, ground.centerOf(...cell)), u.turn, dt)
+          u.k += dt
+          if (u.k >= 1) {
+            u.k = 0
+            fortify(cell)
+          }
+          return
+        }
+        case "heal": {
+          turnTo(u.o, yawTo(pos, s.who().position), u.turn, dt)
+          const before = Math.floor(u.k / 0.4)
+          u.k += dt
+          if (Math.floor(u.k / 0.4) > before) mote(s.who())
+          if (u.k >= s.time) next()
+          return
+        }
+        case "shout":
+          if (first) ring(u.o, s.color)
+          u.k += dt
+          if (u.k >= s.time) next()
+          return
+      }
+    }
+
+    const across = new THREE.Vector3().subVectors(marineB1.position, STRAFE_FROM).normalize().applyAxisAngle(UP, Math.PI / 2)
+    const side = (n: number) => () => STRAFE_FROM.clone().addScaledVector(across, n * 1.4)
+    const wallBreached = () => !!breach(eng.o.position)
+    const landed = (u: Unit) => () => u.inFlight === 0
+    const near = (o: THREE.Object3D, dx: number, dz: number) => () => new THREE.Vector3(o.position.x + dx, 0, o.position.z + dz)
+    const spot = (x: number, z: number) => () => new THREE.Vector3(x, 0, z)
+
+    // the blue marine trades shots with the tank, and steps aside whenever the red marine is about to fire
+    A.plan = [
+      { do: "aim", at: () => chest(beetle), time: 2.2 },
+      { do: "shoot", fire: (l) => bullet(tip(marineA), beetle, 0xffe08a, l) },
+      { do: "wait", until: () => aiming(B1) > 0.55, say: "marine about to fire" },
+      { do: "move", to: side(1), face: () => marineB1.position, say: "strafe" },
+      { do: "aim", at: () => chest(beetle), time: 2.2 },
+      { do: "shoot", fire: (l) => bullet(tip(marineA), beetle, 0xffe08a, l) },
+      { do: "wait", until: () => aiming(B1) > 0.55, say: "marine about to fire" },
+      { do: "move", to: side(-1), face: () => marineB1.position, say: "strafe" },
+    ]
+    B1.plan = [
+      { do: "aim", at: () => chest(marineA), time: 2.4 },
+      { do: "shoot", fire: (l) => bullet(tip(marineB1), marineA, 0xffe08a, l) },
+      { do: "wait", until: landed(B1), say: "shot lands" },
+    ]
+    B2.plan = [
+      { do: "move", to: spot(5, 6) },
+      { do: "aim", at: () => new THREE.Vector3(2.6, 1, 2.2), time: 2.6 },
+      { do: "shoot", fire: (l) => bullet(tip(marineB2), new THREE.Vector3(2.6, 1, 2.2), 0xffe08a, l) },
+      { do: "move", to: spot(5.8, 4.2) },
+      { do: "aim", at: () => new THREE.Vector3(2.6, 1, 1.4), time: 2.6 },
+      { do: "shoot", fire: (l) => bullet(tip(marineB2), new THREE.Vector3(2.6, 1, 1.4), 0xffe08a, l) },
+    ]
+    tank.plan = [
+      { do: "aim", at: () => new THREE.Vector3(2.5, 1, -1.2), time: 4 },
+      { do: "shoot", fire: shell },
+      { do: "wait", until: landed(tank), say: "shell lands" },
+      { do: "move", to: spot(8.2, -0.4) },
+      { do: "aim", at: () => new THREE.Vector3(2.5, 1, 1.3), time: 4 },
+      { do: "shoot", fire: shell },
+      { do: "wait", until: landed(tank), say: "shell lands" },
+      { do: "move", to: spot(9.5, 0.8) },
+    ]
+    sentry.plan = [
+      { do: "aim", at: () => chest(marineB1), time: 3 },
+      { do: "shoot", fire: (l) => bullet(tip(gun), marineB1, 0xa8e0ff, l) },
+      { do: "wait", until: landed(sentry), say: "shot lands" },
+    ]
+    eng.plan = [
+      { do: "wait", until: wallBreached, say: "wall breached" },
+      { do: "move", to: () => {
+          const cell = breach(eng.o.position)
+          return cell ? ground.centerOf(...cell).setX(WALL.x[0] - 0.6).setY(0) : eng.o.position.clone()
+        } },
+      { do: "build" },
+      { do: "move", to: spot(0.6, 3.4) },
+    ]
+    tA.plan = [
+      { do: "move", to: near(marineA, -0.9, -0.3) },
+      { do: "heal", who: () => marineA, time: 2.5 },
+      { do: "move", to: spot(-3.5, -4) },
+      { do: "shout", topic: "blue", color: 0x9fe0ff, time: 1.6 },
+      { do: "wait", until: () => aiming(tank) > 0.6, say: "tank about to fire" },
+    ]
+    tB.plan = [
+      { do: "shout", topic: "red", color: 0xffb0a0, time: 1.6 },
+      { do: "move", to: near(marineB2, 0.8, 0.6) },
+      { do: "heal", who: () => marineB2, time: 2.5 },
+      { do: "move", to: spot(11.5, 5.5) },
+      { do: "wait", until: landed(tank), say: "shell lands" },
+    ]
+
+    // everyone starts facing the fight
+    beetle.rotation.y = yawTo(beetle.position, new THREE.Vector3(2.5, 0, 0))
+    for (const o of [marineA, marineB1, marineB2, engineer, techA, techB]) o.rotation.y = yawTo(o.position, new THREE.Vector3(4.5, 0, 0))
+
+    /** Words for what a unit is doing, shown over its head. */
+    const say = (u: Unit) => {
+      const s = u.plan[u.i]
+      if (s.do === "move") return s.say ?? "move"
+      if (s.do === "wait") return `wait · ${s.say}`
+      if (s.do === "shout") return `shout "${s.topic}"`
+      return s.do
+    }
+    /** How far through its act a unit is, for its bar; none while it moves or waits. */
+    const progress = (u: Unit) => {
+      const s = u.plan[u.i]
+      if (s.do === "aim" || s.do === "heal" || s.do === "shout") return u.k / s.time
+      if (s.do === "build") return u.k
+      return undefined
+    }
+
+    /** Pose a soldier for what it's doing: walk, raise and kick the rifle, hammer, reach out, call out, look around. */
+    const pose = (u: Unit, dt: number, t: number) => {
+      const r = u.o.userData
+      const s = u.plan[u.i]
+      const ease = Math.min(1, dt * 10)
+      const to = (o: { [k: string]: number }, key: string, v: number) => (o[key] += (v - o[key]) * ease)
+      const moving = s.do === "move"
+      if (moving) u.phase += dt * 8
+      const swing = moving ? Math.sin(u.phase) * 0.6 : 0
+      to(r.legL.rotation, "x", swing)
+      to(r.legR.rotation, "x", -swing)
+      let armL = -swing * 0.8
+      let armR = swing * 0.8
+      let spreadL = 0
+      let spreadR = 0
+      let lean = 0
+      let look = 0
+      if (s.do === "wait") look = Math.sin(t * 0.9 + u.o.position.x) * 0.7
+      if (r.weapon) {
+        // a strafe keeps the rifle up; otherwise it's lowered until there's something to aim at
+        const up = s.do === "aim" || s.do === "shoot" || (moving && !!s.face)
+        if (up) {
+          armR = -1.45
+          armL = -1.3
+          spreadL = -0.35
+        }
+        to(r.weapon.rotation, "x", up ? 0 : 0.7)
+        u.kick = Math.max(0, u.kick - dt * 4)
+        r.weapon.position.z = 0.12 - u.kick * 0.14
+        r.weapon.rotation.x -= u.kick * 0.3
+      }
+      if (s.do === "build") {
+        armR = -1.7 + Math.sin(t * 10) * 0.75
+        armL = -0.4
+        lean = 0.18
+      }
+      if (s.do === "heal") {
+        armL = armR = -1.25 + Math.sin(t * 3) * 0.08
+        lean = 0.12
+      }
+      if (s.do === "shout") {
+        armL = armR = -2.75 + Math.sin(t * 7) * 0.15
+        spreadL = 0.35
+        spreadR = -0.35
+      }
+      to(r.armL.rotation, "x", armL)
+      to(r.armR.rotation, "x", armR)
+      to(r.armL.rotation, "z", spreadL)
+      to(r.armR.rotation, "z", spreadR)
+      to(r.body.rotation, "x", lean)
+      to(r.head.rotation, "y", look)
+      r.body.position.y = moving ? Math.abs(Math.sin(u.phase)) * 0.05 : Math.sin(t * 2 + u.o.position.x) * 0.012
+      if (r.light) r.light.scale.setScalar(s.do === "shout" ? 1.6 + Math.sin(t * 14) * 0.5 : 1 + Math.sin(t * 2) * 0.1)
     }
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120)
@@ -445,39 +769,24 @@ export default function WarGamesScene() {
     observer.observe(el)
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-    const timers = { m: 0, f: 2 }
-    let strafing = false
-    const shooters = [
-      {
-        unit: marineA,
-        reload: 2.2,
-        height: 2.0,
-        fire: () => tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)), undefined, Math.random() < 0.15),
-      },
-      {
-        unit: marineB1,
-        reload: 2.4,
-        height: 2.0,
-        // a target that's strafing is hard to hit; one standing still, easy
-        fire: () => tracer(tip(marineB1), muzzle(marineA, 0.9), undefined, Math.random() < (strafing ? 0.75 : 0.15)),
-      },
-      {
-        unit: marineB2,
-        reload: 2.6,
-        height: 2.0,
-        fire: () => tracer(tip(marineB2), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random())),
-      },
-      { unit: gun, reload: 3, height: 1.75, fire: () => tracer(tip(gun), muzzle(marineB1, 0.9), 0xa8e0ff, Math.random() < 0.2) },
-      { unit: beetle, reload: 7, height: 2.3, fire: () => shell() },
-    ].map((sh, i) => {
-      const bar = meter()
-      scene.add(bar)
-      // start them out of step, so the bars don't all fill together
-      return { ...sh, bar, left: sh.reload * (0.3 + ((i * 0.37) % 0.7)) }
-    })
     let shake = 0
     let last = performance.now()
     let frame = 0
+    const screenPoint = new THREE.Vector3()
+    /** Where a point in the world shows on the curved glass, as a fraction of the screen. */
+    const onGlass = (p: THREE.Vector3) => {
+      screenPoint.copy(p).project(camera)
+      const src = new THREE.Vector2((screenPoint.x + 1) / 2, (screenPoint.y + 1) / 2)
+      // the CRT pass bends the picture; walk back through its curve to find where this lands
+      const out = src.clone()
+      for (let i = 0; i < 4; i++) {
+        const u = out.clone().multiplyScalar(2).subScalar(1)
+        const off = new THREE.Vector2(Math.abs(u.y) / 5.5, Math.abs(u.x) / 4.5)
+        const curved = u.clone().add(u.clone().multiply(off).multiply(off)).multiplyScalar(0.5).addScalar(0.5)
+        out.sub(curved.sub(src))
+      }
+      return { x: out.x, y: 1 - out.y, behind: screenPoint.z > 1 }
+    }
     const loop = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.1)
       last = now
@@ -491,44 +800,30 @@ export default function WarGamesScene() {
         camera.position.y += (Math.random() - 0.5) * shake
       }
       camera.lookAt(4.5, 0.8, 0)
+      camera.updateMatrixWorld()
 
-      // the blue marine strafes across the red marine's line of fire
-      const across = new THREE.Vector3().subVectors(marineB1.position, STRAFE_FROM).normalize().applyAxisAngle(UP, Math.PI / 2)
-      const sway = Math.sin(t * 0.7)
-      marineA.position.copy(STRAFE_FROM).addScaledVector(across, sway * 1.4)
-      marineA.userData.blob.position.set(marineA.position.x, 0.02, marineA.position.z)
-      face(marineA, beetle)
-      strafing = Math.abs(Math.cos(t * 0.7)) > 0.5
-      for (const s of [engineer, marineA, techA, marineB1, marineB2, techB]) {
-        s.userData.body.position.y = Math.sin(t * 2 + s.position.x) * 0.02
-      }
-      beetle.userData.rumble(t, dt)
-      beetle.userData.turret.rotation.y = Math.sin(t * 0.2) * 0.25
-      const aim = Math.atan2(marineB1.position.x - gun.position.x, marineB1.position.z - gun.position.z)
-      gun.userData.head.rotation.y = aim + Math.sin(t * 0.6) * 0.2
+      for (const u of units) {
+        run(u, dt, t)
+        if (u.kind === "soldier") pose(u, dt, t)
+        if (u.kind === "tank") beetle.userData.rumble(t, dt, u.drove)
+        // a sentry with nothing to do scans the field
+        if (u.kind === "turret" && u.plan[u.i].do === "wait") gun.userData.head.rotation.y += Math.sin(t * 0.8) * dt * 0.4
+        u.o.userData.blob.position.set(u.o.position.x, 0.02, u.o.position.z)
 
-      // each shooter's bar fills through its reload, and it fires when the bar is full
-      for (const sh of shooters) {
-        sh.left -= dt
-        if (sh.left <= 0) {
-          sh.fire()
-          sh.left = sh.reload
+        const k = progress(u)
+        u.bar.visible = k !== undefined
+        if (k !== undefined) {
+          const fill = u.bar.userData.fill as THREE.Mesh
+          fill.scale.x = Math.max(Math.min(k, 1), 0.001)
+          ;(fill.material as THREE.MeshBasicMaterial).color.set(u.plan[u.i].do === "aim" && k > 0.85 ? 0xff5a3a : 0xf2f2e8)
+          u.bar.position.set(u.o.position.x, u.height, u.o.position.z)
+          u.bar.quaternion.copy(camera.quaternion)
         }
-        const k = 1 - sh.left / sh.reload
-        const bar = sh.bar.userData.fill as THREE.Mesh
-        bar.scale.x = Math.max(k, 0.001)
-        ;(bar.material as THREE.MeshBasicMaterial).color.set(k > 0.85 ? 0xff5a3a : 0xf2f2e8)
-        sh.bar.position.set(sh.unit.position.x, sh.height, sh.unit.position.z)
-        sh.bar.quaternion.copy(camera.quaternion)
-      }
-      if ((timers.f -= dt) < 0) {
-        fortify()
-        timers.f = 1.2
-      }
-      if ((timers.m -= dt) < 0) {
-        shout(techA, 0x9fe0ff)
-        setTimeout(() => shout(techB, 0xffb0a0), 2000)
-        timers.m = 4
+        const at = onGlass(new THREE.Vector3(u.o.position.x, u.height + 0.35, u.o.position.z))
+        u.label.textContent = say(u)
+        u.label.style.display = at.behind ? "none" : ""
+        u.label.style.left = `${at.x * 100}%`
+        u.label.style.top = `${at.y * 100}%`
       }
 
       for (let i = fx.length - 1; i >= 0; i--) {
@@ -562,6 +857,7 @@ export default function WarGamesScene() {
           ;(o.material as THREE.Material).dispose()
         }
       })
+      for (const u of units) u.label.remove()
       ground.dispose()
       target.dispose()
       crt.dispose()
