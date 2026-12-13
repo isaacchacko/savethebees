@@ -13,7 +13,7 @@ A platoon costs at most **20** points.
 | engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `build turret` puts up a turret; `repair` mends tanks and turrets (20 a second) |
 | tech | 3 | 80 | 1.9 | none | | | | `heal` mends soldiers (16 a second); the only unit that can `shout` |
 
-An engineer's turret can't be bought: it takes 4 s of the engineer's work, and each engineer can have one standing at a time. It has 150 health and a light gun (9 damage every 2 s, range 14), sees all round, can't move, and fires by itself at the weakest enemy it can hit.
+An engineer's turret can't be bought: it takes 4 s of the engineer's work, each engineer can have one standing at a time, and a side can have at most three. It has 150 health and a light gun (9 damage every 2 s, range 14), sees all round, can't move, and fires by itself at the weakest enemy it can hit.
 
 Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in front of it and all around within 3. Ground and walls block vision.
 
@@ -36,7 +36,8 @@ A low plateau in the middle of the field, a step up, is the hill. For every seco
 - If a rule's action names a target that does not exist, the rule does not count, and the unit reads the next rule.
 - A unit does **one action at a time**. Its gun reloads during all actions.
 - `shoot` turns the gun onto the target and holds it steady for a short time (0.5 s for a marine, 1 s for a tank). The gun fires when it is steady, loaded, in range, the target is in sight, and no cover and no ally blocks the shot. Otherwise the unit holds its fire and keeps its gun on the target.
-- A shot flies straight to the point where the target stood when the gun fired. A target that moves away in time is missed. Shots hit the first unit in their path, so **friendly fire is on**, though a unit won't fire while it sees an ally in its line of fire.
+- A shot flies straight to the point where the target stood when the gun fired. A target that moves away in time is missed. Shots hit the first unit in their path, so **friendly fire is on**, though a unit won't fire while it sees an ally in its line of fire, and a tank won't fire a shell whose blast would catch an ally.
+- Only one tech or engineer can mend a unit at a time; a second one waits its turn.
 - Each game shuffles the start positions and reloads a little, so no two games play out the same.
 - A unit knows only the enemies that it sees. A tech's `shout` can tell allies about a target that they cannot see.
 
@@ -98,13 +99,16 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 
 ## Test your platoon
 
+Run these from the repository's root; paths are relative to it. The archetypes in `game/meta/` make a good field to test against.
+
 ```sh
-npm run arena -- check game/armies/<file>.war
-npm run arena -- match game/armies/<yours>.war game/armies/house.war --games 10 --log
-npm run arena -- ladder game/armies --games 10
+npm run arena -- check <file>.war
+npm run arena -- match <yours>.war game/meta/hive.war --games 10 --log
+npm run arena -- ladder <folder> --games 10
+node scripts/fun.ts <folder> --games 6
 ```
 
-`match` plays each side as blue and as red in turn. It prints each result, the kills, and the accuracy, damage and deaths per unit type. `ladder` plays every platoon in the folder against every other one and rates them with Elo.
+`match` plays each side as blue and as red in turn. It prints each result, the kills, and the accuracy, damage and deaths per unit type. `ladder` plays every platoon in the folder against every other one and rates them with Elo. `fun.ts` plays every platoon in a folder against every other and reports the win rates, how games end, and what each kind of unit is worth per point.
 
 ## Patch notes: season 2
 

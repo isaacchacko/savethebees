@@ -1,0 +1,9 @@
+army "Sprint"
+# ten marines run onto the hill and only dodge; they never aim first
+program run:
+  when not on the hill : approach the hill
+  when incoming : strafe nearest enemy
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  otherwise : hold
+units:
+  10 marine run

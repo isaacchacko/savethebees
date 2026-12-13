@@ -1,0 +1,8 @@
+army "Turret Farm"
+program eng:
+  when incoming : take cover from nearest enemy
+  when hurt ally turret : repair weakest hurt ally turret
+  when nearest enemy seen : build turret toward nearest enemy
+  otherwise : build turret toward enemy side
+units:
+  10 engineer eng

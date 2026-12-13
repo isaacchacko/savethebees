@@ -96,6 +96,8 @@ export const RULES = {
   hillRadius: 4,
   /** seconds a side has to hold the hill, all told, to win there and then; 0 turns the hill off */
   hillWin: 60,
+  /** turrets one side can have standing at once, so a wall of free guns can't stall a match */
+  maxTurrets: 3,
 }
 
 /** The middle of the hill. */
@@ -261,6 +263,8 @@ export class Match {
   memory: [Map<number, { x: number; z: number; t: number }>, Map<number, { x: number; z: number; t: number }>] = [new Map(), new Map()]
   /** sight and line of fire, worked out at most once a step for each pair */
   private sightCache = new Map<number, boolean>()
+  /** who's been healed or repaired this step: one mender at a time, so menders can't stack on one unit */
+  private mended = new Set<number>()
   private fireCache = new Map<number, "clear" | "cover" | "ally" | "other">()
 
   constructor(a: Army, b: Army, seed: number) {
@@ -498,9 +502,21 @@ export class Match {
     }
   }
 
-  /** Whether an engineer has a turret of its own still standing: one at a time. */
-  private hasTurret(u: Unit) {
-    return this.units.some((t) => t.kind === "turret" && t.builder === u.id && this.alive(t))
+  /** Whether an engineer may put up a turret: one of its own standing at a time, and its side under its limit. */
+  private mayBuildTurret(u: Unit) {
+    const standing = this.units.filter((t) => t.kind === "turret" && t.team === u.team && this.alive(t))
+    return standing.length < RULES.maxTurrets && !standing.some((t) => t.builder === u.id)
+  }
+
+  /** Whether a gun can fire at a point without its blast catching an ally: always, if its shot doesn't burst. */
+  private splashSafe(u: Unit, at: { x: number; y: number; z: number }) {
+    const splash = STATS[u.kind].gun?.splash
+    if (!splash) return true
+    return !this.units.some((a) => {
+      if (a === u || a.team !== u.team || !this.alive(a)) return false
+      const c = this.chest(a)
+      return Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z) < splash + STATS[a.kind].radius
+    })
   }
 
   /** Where a place lies from a unit: straight down the field from it, at the enemy's end or its own. */
@@ -540,7 +556,7 @@ export class Match {
         const v = r.then.verb
         if (!["approach", "retreat from", "wall off", "fortify between me and", "build turret"].includes(v)) continue
         if ((v === "wall off" || v === "fortify between me and" || v === "build turret") && u.kind !== "engineer") continue
-        if (v === "build turret" && this.hasTurret(u)) continue
+        if (v === "build turret" && !this.mayBuildTurret(u)) continue
         const key = `${r.line}:place`
         if (u.act?.key !== key) {
           u.act = { key, action: r.then, t: 0, point: this.placeOf(u, r.then.target) }
@@ -557,7 +573,7 @@ export class Match {
       // techs heal soldiers; engineers repair tanks and turrets
       if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank" || o?.kind === "turret")) continue
       if (v === "repair" && (u.kind !== "engineer" || (o?.kind !== "tank" && o?.kind !== "turret"))) continue
-      if (v === "build turret" && (u.kind !== "engineer" || this.hasTurret(u))) continue
+      if (v === "build turret" && (u.kind !== "engineer" || !this.mayBuildTurret(u))) continue
       if (v === "shout" && u.kind !== "tech") continue
       if ((v === "fortify between me and" || v === "wall off") && u.kind !== "engineer") continue
       const key = `${r.line}:${o?.id ?? ""}`
@@ -791,7 +807,8 @@ export class Match {
         // hold fire while cover or an ally is in the way: the gun stays ready for when it clears
         if (u.steady >= g.steady && u.ammo >= 1 && toward.d >= g.min && toward.d <= g.max && this.sees(u, o!)) {
           const line = this.lineOfFire(u, o!)
-          if (line === "clear" || line === "other") this.fire(u, this.chest(o!), o!.id)
+          // and a shell that would burst on its own side waits too
+          if ((line === "clear" || line === "other") && this.splashSafe(u, this.chest(o!))) this.fire(u, this.chest(o!), o!.id)
         }
         return
       }
@@ -801,13 +818,15 @@ export class Match {
         const p = this.probe(this.muzzle(u), this.chest(o!), u)
         if (p.what !== "ground" || this.dist(u, p.at) < g.min) return
         u.steady = this.turnTo(u, Math.atan2(p.at.x - u.x, p.at.z - u.z), dt, true) ? u.steady + dt : 0
-        if (u.steady >= g.steady && u.ammo >= 1) this.fire(u, p.at)
+        if (u.steady >= g.steady && u.ammo >= 1 && this.splashSafe(u, p.at)) this.fire(u, p.at)
         return
       }
       case "repair":
       case "heal": {
         if (toward.d > RULES.reach + STATS[o!.kind].radius) return void this.travel(u, o!.x, o!.z)
         this.turnTo(u, facing, dt)
+        if (this.mended.has(o!.id)) return
+        this.mended.add(o!.id)
         const before = o!.hp
         o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + (a.action.verb === "repair" ? RULES.repairRate : RULES.healRate) * dt)
         u.healed += o!.hp - before
@@ -997,6 +1016,7 @@ export class Match {
     if (this.over) return
     this.events = []
     this.sightCache.clear()
+    this.mended.clear()
     this.fireCache.clear()
     if (this.decideIn <= 0) {
       for (const u of this.units) if (this.alive(u)) this.decide(u)

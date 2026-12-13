@@ -1,0 +1,20 @@
+army "Iron Hill"
+program heavy:
+  when nearest enemy too close : retreat from nearest enemy
+  when incoming and reloading : strafe nearest enemy
+  when ready and nearest enemy tank in range and nearest enemy tank exposed : shoot nearest enemy tank
+  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range and nearest enemy covered : breach nearest enemy
+  when not on the hill : approach the hill
+  when nearest enemy seen : hold
+  otherwise : approach the hill
+program wrench:
+  when incoming : take cover from nearest enemy
+  when hurt ally tank : repair weakest hurt ally tank
+  when hurt ally turret : repair weakest hurt ally turret
+  when nearest enemy seen : build turret toward nearest enemy
+  otherwise : follow weakest ally tank
+units:
+  2 tank heavy
+  3 engineer wrench

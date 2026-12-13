@@ -1,0 +1,13 @@
+army "Turtle"
+# wall off our end, shell from behind the wall, and win on health at the time limit
+program heavy:
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy too close : retreat from nearest enemy
+  otherwise : retreat from enemy side
+program mason:
+  when hurt ally tank : repair weakest hurt ally tank
+  when nearest enemy seen : wall off nearest enemy
+  otherwise : wall off enemy side
+units:
+  2 tank heavy
+  3 engineer mason
