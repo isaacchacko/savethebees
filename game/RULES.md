@@ -59,6 +59,7 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 - `[nearest | farthest | weakest | strongest] [hurt | dying] (enemy | ally) [marine | tank | engineer | tech]`. The default pick is `nearest`. Examples: `weakest enemy`, `nearest hurt ally`, `farthest enemy tank`.
 - `target of "topic"`: the unit that the last shout on that topic named. A shout stays fresh for 6 s.
 - `me`.
+- Places: `enemy side` and `our side`, the far end of the field straight ahead of the unit, or its own end. A place works only with `approach`, `retreat from`, `wall off` and `fortify between me and`; with these, an engineer can build before it sees an enemy.
 - Enemies are only the ones that this unit sees. Allies are all living allies except `me`.
 
 ### Conditions

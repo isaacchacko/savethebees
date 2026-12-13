@@ -16,12 +16,14 @@ export type Kind = "marine" | "tank" | "engineer" | "tech"
 export const KINDS: Kind[] = ["marine", "tank", "engineer", "tech"]
 
 export interface Target {
-  /** who: the unit itself, a pick among enemies or allies, or whoever a heard shout named */
-  side: "me" | "enemy" | "ally" | "heard"
+  /** who: the unit itself, a pick among enemies or allies, whoever a heard shout named, or a place */
+  side: "me" | "enemy" | "ally" | "heard" | "place"
   pick: "nearest" | "farthest" | "weakest" | "strongest"
   health?: "hurt" | "dying"
   kind?: Kind
   topic?: string
+  /** for a place: the enemy's end of the field, or this side's own */
+  place?: "enemy" | "ours"
 }
 
 export type Cond =
@@ -143,6 +145,8 @@ const starts = (ws: string[], phrase: string) => {
 /** A target, read from the start of `ws`; returns it and how many words it took. */
 function target(ws: string[], line: number): [Target, number] {
   if (ws[0] === "me") return [{ side: "me", pick: "nearest" }, 1]
+  if (ws[0] === "enemy" && ws[1] === "side") return [{ side: "place", pick: "nearest", place: "enemy" }, 2]
+  if (ws[0] === "our" && ws[1] === "side") return [{ side: "place", pick: "nearest", place: "ours" }, 2]
   if (ws[0] === "target" && ws[1] === "of") {
     const topic = ws[2]
     if (!topic?.startsWith('"')) fail(line, `"target of" needs a topic in quotes`)

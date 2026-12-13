@@ -235,7 +235,7 @@ function Words() {
       </p>
       <h4>Targets</h4>
       <p>
-        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech] · <code>target of &quot;topic&quot;</code> · <code>me</code>
+        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech] · <code>target of &quot;topic&quot;</code> · <code>me</code> · places: <code>enemy side</code>, <code>our side</code>
       </p>
       <h4>Conditions</h4>
       <p>

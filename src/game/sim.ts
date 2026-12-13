@@ -99,7 +99,7 @@ export interface Unit {
   hp: number
   ammo: number
   steady: number
-  act?: { key: string; action: Action; target?: number; t: number }
+  act?: { key: string; action: Action; target?: number; t: number; point?: { x: number; z: number } }
   strafe: 1 | -1
   strafeT: number
   heard: Map<string, { target?: number; t: number }>
@@ -455,9 +455,29 @@ export class Match {
     }
   }
 
+  /** Where a place lies from a unit: straight down the field from it, at the enemy's end or its own. */
+  private placeOf(u: Unit, t: Target) {
+    const home = u.team === 0 ? -1 : 1
+    const end = t.place === "enemy" ? -home : home
+    return { x: end * (FIELD.x - 4), z: u.z }
+  }
+
   private decide(u: Unit) {
     for (const r of this.armies[u.team].programs[u.program]) {
       if (!r.when.every((c) => this.test(u, c))) continue
+      if (r.then.target?.side === "place") {
+        // a place is somewhere to go to, get away from, or build toward; nothing else takes one
+        const v = r.then.verb
+        if (!["approach", "retreat from", "wall off", "fortify between me and"].includes(v)) continue
+        if ((v === "wall off" || v === "fortify between me and") && u.kind !== "engineer") continue
+        const key = `${r.line}:place`
+        if (u.act?.key !== key) {
+          u.act = { key, action: r.then, t: 0, point: this.placeOf(u, r.then.target) }
+          u.cover = undefined
+          u.anchor = undefined
+        }
+        return
+      }
       const o = r.then.target ? this.resolve(u, r.then.target) : undefined
       // an action aimed at nobody can't run, nor one this kind of unit can't do: on to the next rule
       if (r.then.target && !o) continue
@@ -600,8 +620,10 @@ export class Match {
     a.t += dt
     const o = a.target !== undefined ? this.units[a.target] : undefined
     if (o && !this.alive(o)) return
-    const toward = o ? { dx: o.x - u.x, dz: o.z - u.z, d: this.dist(u, o) } : { dx: 0, dz: 0, d: 0 }
-    const facing = o ? Math.atan2(toward.dx, toward.dz) : u.yaw
+    // a unit, or a place on the field
+    const p = o ?? a.point
+    const toward = p ? { dx: p.x - u.x, dz: p.z - u.z, d: this.dist(u, p) } : { dx: 0, dz: 0, d: 0 }
+    const facing = p ? Math.atan2(toward.dx, toward.dz) : u.yaw
     const range = s.gun ? s.gun.max : REACH
     const flip = () => {
       u.strafe = u.strafe === 1 ? -1 : 1
@@ -609,7 +631,7 @@ export class Match {
     }
     switch (a.action.verb) {
       case "approach":
-        if (toward.d > range * 0.85) this.travel(u, o!.x, o!.z)
+        if (toward.d > (o ? range * 0.85 : 1)) this.travel(u, p!.x, p!.z)
         return
       case "follow":
         if (toward.d > 2) this.travel(u, o!.x, o!.z)
