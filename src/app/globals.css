@@ -941,7 +941,7 @@ article :is(p:has(> .shot), .carousel) + p:has(> em:only-child) a {
 /* ---------- the computer and War Games ---------- */
 
 :root {
-  --screen: #e4e6dc;
+  --screen: #070a08;
   --beige: #e9e2cc;
 }
 
@@ -995,11 +995,11 @@ html:not([data-computer="zooming"], [data-computer="open"], [data-computer="leav
 .computer-title {
   font: 700 11px var(--sans);
   letter-spacing: -0.03em;
-  fill: #111;
+  fill: #b8ffb0;
 }
 
 .computer-cursor {
-  fill: #111;
+  fill: #b8ffb0;
   animation: blink 1.1s steps(1) infinite;
 }
 
@@ -1042,34 +1042,45 @@ html[data-computer="open"] {
   overflow: hidden;
 }
 
-/* the screen, filling the window: one-bit black on the screen's grey */
+/* the screen, filling the window: the scene, with the title and the legend over it in phosphor */
 .war-games {
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 1.5rem 1rem;
-  overflow-y: auto;
   background: var(--screen);
-  color: #111;
-  animation: on 0.25s ease-out;
+  color: #d8ffd0;
+  animation: on 0.35s ease-out;
 }
 
 @keyframes on {
   from {
     opacity: 0;
+    filter: brightness(3);
   }
 }
 
+.war-games-scene,
+.war-games-scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.war-games header,
+.war-games dl {
+  position: absolute;
+  z-index: 1;
+  text-shadow: 0 0 6px #7dff6a99, 1px 0 #ff4a4a66, -1px 0 #4a7dff66;
+}
+
 .war-games header {
+  top: clamp(1.5rem, 5vh, 3rem);
+  left: clamp(1.5rem, 6vw, 4.5rem);
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  width: min(100%, 52rem);
-  padding-bottom: 0.6rem;
-  border-bottom: 2px solid #111;
 }
 
 .war-games h2 {
@@ -1086,82 +1097,29 @@ html[data-computer="open"] {
   width: 1.1rem;
   height: 1.1rem;
   padding: 0;
-  border: 2px solid #111;
+  border: 2px solid currentColor;
   border-radius: 0;
-  background: var(--screen);
+  background: transparent;
+  box-shadow: 0 0 6px #7dff6a99;
   cursor: pointer;
 }
 
 .war-games-close:hover,
 .war-games-close:focus-visible {
   outline: none;
-  background: #111;
-}
-
-.board {
-  width: min(100%, 46rem);
-  margin: 1.5rem 0;
-  overflow: visible;
-}
-
-.board polygon {
-  stroke: #111;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.board-tiles polygon {
-  fill: var(--screen);
-  stroke-width: 1;
-}
-
-.piece {
-  animation: idle 2.4s ease-in-out infinite;
-}
-
-.piece-wall {
-  animation: none;
-}
-
-@keyframes idle {
-  50% {
-    transform: translateY(-2px);
-  }
-}
-
-/* a medic's shout, rings going out across the ground */
-.shout ellipse {
-  fill: none;
-  stroke: #111;
-  stroke-width: 1.2;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: shout 2.4s ease-out infinite;
-}
-
-.shout ellipse + ellipse {
-  animation-delay: 1.2s;
-}
-
-@keyframes shout {
-  from {
-    transform: scale(0.15);
-    opacity: 1;
-  }
-  to {
-    transform: scale(1);
-    opacity: 0;
-  }
+  background: currentColor;
 }
 
 .war-games dl {
+  bottom: clamp(1.5rem, 6vh, 3.5rem);
+  left: clamp(1.5rem, 6vw, 4.5rem);
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.35rem 1rem;
-  width: min(100%, 52rem);
+  gap: 0.2rem 1rem;
   margin: 0;
-  padding-top: 0.8rem;
-  border-top: 2px solid #111;
+  padding: 0.6rem 0.8rem;
+  background: #0008;
+  font-size: 0.85em;
 }
 
 .war-games dt {
@@ -1174,8 +1132,6 @@ html[data-computer="open"] {
 
 @media (prefers-reduced-motion: reduce) {
   .computer,
-  .piece,
-  .shout ellipse,
   .computer-cursor {
     animation: none;
     transition: none;

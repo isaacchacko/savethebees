@@ -1,7 +1,10 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Board from "./Board"
+import dynamic from "next/dynamic"
+
+// three.js loads only when someone opens the game
+const WarGamesScene = dynamic(() => import("./WarGamesScene"), { ssr: false })
 
 /** ms the zoom into the screen takes */
 const ZOOM = 900
@@ -91,7 +94,7 @@ export default function Computer() {
             <button className="war-games-close" aria-label="Close War Games" onClick={close} />
             <h2>War Games</h2>
           </header>
-          <Board />
+          <WarGamesScene />
           <dl>
             <dt>Engineer</dt>
             <dd>builds turrets and walls</dd>

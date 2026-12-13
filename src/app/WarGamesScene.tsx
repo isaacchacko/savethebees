@@ -1,0 +1,436 @@
+"use client"
+
+import { useEffect, useRef } from "react"
+import * as THREE from "three"
+
+/** Lines the scene renders at, before the CRT pass scales it up. */
+const LINES = 240
+
+const BLUE = 0x3f5f8f
+const RED = 0x8f3f36
+const SKY = 0x9fb2bf
+
+/** Every mesh's vertices land on the low-res pixel grid, so edges wobble as the camera moves. */
+const snap = { value: new THREE.Vector2(320, LINES) }
+
+function ps1<M extends THREE.Material>(m: M): M {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.snapRes = snap
+    shader.vertexShader = "uniform vec2 snapRes;\n" + shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+      vec4 snapped = gl_Position;
+      snapped.xy = floor(snapped.xy / snapped.w * snapRes * 0.5 + 0.5) / (snapRes * 0.5) * snapped.w;
+      gl_Position = snapped;`,
+    )
+  }
+  return m
+}
+
+const flat = (color: THREE.ColorRepresentation) => ps1(new THREE.MeshLambertMaterial({ color, flatShading: true }))
+
+function mesh(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, flat(color))
+  m.position.set(x, y, z)
+  return m
+}
+
+const box = (w: number, h: number, d: number, color: THREE.ColorRepresentation, x = 0, y = 0, z = 0) =>
+  mesh(new THREE.BoxGeometry(w, h, d), color, x, y, z)
+
+/** The scene's own CRT: 252 colors (6x7x6) with ordered dither, then glass curve, scanlines, mask and vignette. */
+const CRT = {
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D src;
+    uniform vec2 srcRes;
+    uniform float time;
+    varying vec2 vUv;
+    const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+    vec2 curve(vec2 uv) {
+      uv = uv * 2.0 - 1.0;
+      vec2 off = abs(uv.yx) / vec2(5.5, 4.5);
+      uv += uv * off * off;
+      return uv * 0.5 + 0.5;
+    }
+    vec3 pick(vec2 uv) { return texture2D(src, (floor(uv * srcRes) + 0.5) / srcRes).rgb; }
+    void main() {
+      vec2 uv = curve(vUv);
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+      float fringe = 0.6 / srcRes.x;
+      vec3 c = vec3(pick(uv + vec2(fringe, 0.0)).r, pick(uv).g, pick(uv - vec2(fringe, 0.0)).b);
+      // the scene is drawn in linear light; the palette and the eye want sRGB
+      c = pow(c, vec3(1.0 / 2.2));
+      vec2 px = floor(uv * srcRes);
+      int i = int(mod(px.x, 4.0)) + int(mod(px.y, 4.0)) * 4;
+      // softened ordered dither over a 6x7x6 palette, 252 colors
+      float d = 0.5 + ((bayer[i] + 0.5) / 16.0 - 0.5) * 0.7;
+      vec3 levels = vec3(5.0, 6.0, 5.0);
+      c = clamp(floor(c * levels + d) / levels, 0.0, 1.0);
+      float row = sin(fract(uv.y * srcRes.y) * 3.14159);
+      c *= mix(0.72, 1.0, row);
+      vec3 mask = vec3(0.95);
+      int m = int(mod(gl_FragCoord.x, 3.0));
+      if (m == 0) mask.r = 1.05; else if (m == 1) mask.g = 1.05; else mask.b = 1.05;
+      c *= mask * 1.25;
+      c *= pow(16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y), 0.2);
+      c *= 0.97 + 0.03 * sin(time * 50.0);
+      c += 0.025 * smoothstep(0.0, 0.08, 0.08 - abs(fract(uv.y - time * 0.12) - 0.5));
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+}
+
+/** Rolling hills around a flat field, each face its own shade of grass, dirt or rock. */
+function terrain() {
+  const geo = new THREE.PlaneGeometry(80, 80, 40, 40).toNonIndexed()
+  geo.rotateX(-Math.PI / 2)
+  const pos = geo.attributes.position
+  const height = (x: number, z: number) => {
+    const r = Math.hypot(x - 2, z)
+    const hills = Math.sin(x * 0.32) * Math.cos(z * 0.27) * 2.2 + Math.sin(x * 0.8 + z * 0.6) * 0.6 + 1.2
+    return hills * THREE.MathUtils.smoothstep(r, 11, 22) - 0.05 + Math.sin(x * 3.1 + z * 2.3) * 0.06
+  }
+  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
+  const colors = new Float32Array(pos.count * 3)
+  const c = new THREE.Color()
+  for (let i = 0; i < pos.count; i += 3) {
+    const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
+    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3
+    const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
+    const near = Math.hypot(x - 2, z) < 11
+    if (y > 2.4) c.set(0x7d7468)
+    else if (near && Math.random() < 0.15) c.set(0x7a6447)
+    else c.set(0x5f7d3b)
+    c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.06)
+    for (let k = 0; k < 3; k++) c.toArray(colors, (i + k) * 3)
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3))
+  geo.computeVertexNormals()
+  return { ground: new THREE.Mesh(geo, ps1(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))), height }
+}
+
+function pine(x: number, z: number, y: number) {
+  const g = new THREE.Group()
+  g.add(mesh(new THREE.CylinderGeometry(0.15, 0.2, 1, 5), 0x5a4030, 0, 0.5, 0))
+  g.add(mesh(new THREE.ConeGeometry(1.1, 1.8, 6), 0x2f4f2a, 0, 1.6, 0))
+  g.add(mesh(new THREE.ConeGeometry(0.8, 1.5, 6), 0x365a2f, 0, 2.5, 0))
+  g.position.set(x, y, z)
+  g.scale.setScalar(0.9 + Math.random() * 0.6)
+  g.rotation.y = Math.random() * Math.PI
+  return g
+}
+
+/** A soldier: boots, fatigues, a vest in the team's color, and what the job gives them. */
+function soldier(team: number, job: "marine" | "engineer" | "medic") {
+  const g = new THREE.Group()
+  const body = new THREE.Group()
+  g.add(body)
+  body.add(box(0.18, 0.55, 0.2, 0x3d3a2e, -0.11, 0.28, 0), box(0.18, 0.55, 0.2, 0x3d3a2e, 0.11, 0.28, 0))
+  body.add(box(0.5, 0.55, 0.3, team, 0, 0.83, 0))
+  body.add(box(0.14, 0.48, 0.14, team, -0.33, 0.82, 0.05), box(0.14, 0.48, 0.14, team, 0.33, 0.82, 0.05))
+  body.add(box(0.26, 0.28, 0.26, 0xc49a74, 0, 1.25, 0))
+  body.add(box(0.4, 0.42, 0.16, 0x4a4636, 0, 0.85, -0.22))
+  if (job === "engineer") {
+    body.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 6), 0xd9a520, 0, 1.43, 0))
+    body.add(box(0.3, 0.2, 0.16, 0xb03a2e, 0.42, 0.45, 0.1))
+  } else {
+    body.add(mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.14, 6), team, 0, 1.42, 0))
+  }
+  if (job === "marine") body.add(box(0.08, 0.09, 0.75, 0x2a2a2a, 0.18, 0.9, 0.35))
+  if (job === "medic") {
+    body.add(box(0.3, 0.3, 0.02, 0xeeeeee, 0, 0.88, -0.31))
+    body.add(box(0.2, 0.06, 0.03, 0xc0262b, 0, 0.88, -0.32), box(0.06, 0.2, 0.03, 0xc0262b, 0, 0.88, -0.32))
+    body.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 3), 0x222222, 0.15, 1.45, -0.25))
+    body.add(box(0.06, 0.06, 0.06, 0xff3030, 0.15, 1.9, -0.25))
+  }
+  g.userData.body = body
+  return g
+}
+
+/** A scarab: a six-sided hull on six legs, a dome, and a long cannon. */
+function scarab(team: number) {
+  const g = new THREE.Group()
+  g.add(mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.5, 6), team, 0, 0.85, 0))
+  const dome = mesh(new THREE.DodecahedronGeometry(0.55), 0x6b5a44, 0, 1.15, 0)
+  dome.scale.y = 0.65
+  g.add(dome)
+  const gun = mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.8, 5), 0x2a2a2a, 0, 1.15, 1.1)
+  gun.rotation.x = Math.PI / 2
+  g.add(gun)
+  const legs: THREE.Group[] = []
+  for (let i = 0; i < 6; i++) {
+    const leg = new THREE.Group()
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6
+    leg.position.set(Math.cos(a) * 0.9, 0.8, Math.sin(a) * 0.9)
+    leg.rotation.y = -a
+    const upper = box(0.7, 0.1, 0.1, 0x3a3428, 0.3, 0.1, 0)
+    upper.rotation.z = 0.5
+    const lower = box(0.1, 0.9, 0.1, 0x3a3428, 0.62, -0.32, 0)
+    leg.add(upper, lower)
+    g.add(leg)
+    legs.push(leg)
+  }
+  g.userData.legs = legs
+  return g
+}
+
+function turret(team: number) {
+  const g = new THREE.Group()
+  for (let i = 0; i < 3; i++) {
+    const leg = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 3), 0x333333, 0, 0.42, 0)
+    leg.rotation.y = (i / 3) * Math.PI * 2
+    leg.rotation.z = 0.35
+    leg.position.set(Math.cos((i / 3) * Math.PI * 2) * 0.18, 0.42, Math.sin((i / 3) * Math.PI * 2) * 0.18)
+    g.add(leg)
+  }
+  const head = new THREE.Group()
+  head.position.y = 0.95
+  head.add(box(0.5, 0.35, 0.6, team), box(0.08, 0.08, 0.8, 0x222222, 0, 0.02, 0.6))
+  g.add(head)
+  g.userData.head = head
+  return g
+}
+
+function wall() {
+  const g = new THREE.Group()
+  for (let i = 0; i < 3; i++) {
+    const b = box(0.7, 1.05 + Math.random() * 0.15, 1.95, 0x8a8a82, 0, 0.5, (i - 1) * 2)
+    b.rotation.y = (Math.random() - 0.5) * 0.08
+    g.add(b)
+  }
+  return g
+}
+
+/** A flat dark hexagon under a unit, in place of a real shadow. */
+const blob = (r: number) => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 6), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 }))
+  m.rotation.x = -Math.PI / 2
+  m.position.y = 0.02
+  return m
+}
+
+/**
+ * War Games on a CRT: a low-poly field where two sides trade fire, rendered at
+ * 240 lines, cut to 256 colors and shown through curved, scanlined glass.
+ */
+export default function WarGamesScene() {
+  const host = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = host.current!
+    const renderer = new THREE.WebGLRenderer({ antialias: false })
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    el.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color(SKY)
+    scene.fog = new THREE.Fog(SKY, 22, 48)
+    scene.add(new THREE.HemisphereLight(0xc8d6e8, 0x6a5a40, 1.5))
+    const sun = new THREE.DirectionalLight(0xffe2b0, 3)
+    sun.position.set(-10, 18, 8)
+    scene.add(sun)
+
+    const { ground, height } = terrain()
+    scene.add(ground)
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2
+      const r = 13 + Math.random() * 14
+      const x = 2 + Math.cos(a) * r
+      const z = Math.sin(a) * r
+      scene.add(pine(x, z, height(x, z)))
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2
+      const r = 8 + Math.random() * 6
+      const rock = mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.5), 0x7d7468, 2 + Math.cos(a) * r, 0.1, Math.sin(a) * r)
+      rock.rotation.set(Math.random(), Math.random(), Math.random())
+      scene.add(rock)
+    }
+
+    const place = <T extends THREE.Object3D>(o: T, x: number, z: number, r = 0.45) => {
+      o.position.set(x, 0, z)
+      scene.add(o)
+      const b = blob(r)
+      b.position.set(x, 0.02, z)
+      scene.add(b)
+      return o
+    }
+
+    const barrier = place(wall(), 2, 0, 0)
+    const gun = place(turret(BLUE), 0, -0.5)
+    const engineer = place(soldier(BLUE, "engineer"), 0.6, 3.4)
+    const marineA = place(soldier(BLUE, "marine"), -2, -3.5)
+    const medicA = place(soldier(BLUE, "medic"), -5, 1.5)
+    const beetle = place(scarab(RED), 8, 0.5, 1.3)
+    const marineB1 = place(soldier(RED, "marine"), 6.5, -6)
+    const marineB2 = place(soldier(RED, "marine"), 5, 6)
+    const medicB = place(soldier(RED, "medic"), 10.5, 4.5)
+    const face = (o: THREE.Object3D, t: THREE.Object3D) => o.lookAt(t.position.x, 0, t.position.z)
+    face(beetle, barrier)
+    face(marineA, beetle)
+    face(marineB1, marineA)
+    face(marineB2, engineer)
+    face(engineer, barrier)
+    face(medicA, marineA)
+    face(medicB, beetle)
+
+    // shots, rings and blasts in flight, each with how long it has left
+    const fx: { o: THREE.Mesh; life: number; age: number; tick: (k: number) => void }[] = []
+    let alive = true
+    const add = (o: THREE.Mesh, life: number, tick: (k: number) => void = () => {}) => {
+      if (!alive) return
+      scene.add(o)
+      fx.push({ o, life, age: 0, tick })
+    }
+    const muzzle = (o: THREE.Object3D, y: number) => new THREE.Vector3(o.position.x, y, o.position.z)
+    const tracer = (from: THREE.Vector3, to: THREE.Vector3, color = 0xffe08a) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color }))
+      m.position.copy(from).lerp(to, 0.5)
+      m.lookAt(to)
+      m.scale.z = from.distanceTo(to)
+      add(m, 0.07)
+      const flash = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }))
+      flash.position.copy(from)
+      add(flash, 0.06)
+    }
+    const shout = (o: THREE.Object3D, color: number) => {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 12), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide }))
+      ring.rotation.x = -Math.PI / 2
+      ring.position.set(o.position.x, 0.06, o.position.z)
+      add(ring, 2.2, (k) => {
+        ring.scale.setScalar(0.3 + k * 6)
+        ;(ring.material as THREE.MeshBasicMaterial).opacity = 1 - k
+      })
+    }
+    const shell = () => {
+      const from = muzzle(beetle, 1.15)
+      const to = new THREE.Vector3(2.3, 0.7, (Math.random() - 0.5) * 3)
+      const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffb040 }))
+      add(s, 0.45, (k) => s.position.copy(from).lerp(to, k).setY(THREE.MathUtils.lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * 1.2))
+      setTimeout(() => {
+        const boom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true }))
+        boom.position.copy(to)
+        add(boom, 0.5, (k) => {
+          boom.scale.setScalar(1 + k * 3)
+          ;(boom.material as THREE.MeshBasicMaterial).opacity = 1 - k
+        })
+        shake = 0.25
+      }, 450)
+    }
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120)
+    const target = new THREE.WebGLRenderTarget(320, LINES, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
+    const crt = new THREE.ShaderMaterial({
+      uniforms: { src: { value: target.texture }, srcRes: { value: new THREE.Vector2(320, LINES) }, time: { value: 0 } },
+      ...CRT,
+    })
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), crt)
+    const screenScene = new THREE.Scene()
+    screenScene.add(screen)
+    const flatCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+
+    const size = () => {
+      const w = el.clientWidth
+      const h = el.clientHeight
+      renderer.setSize(w, h, false)
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      const cols = Math.round((LINES * w) / h)
+      target.setSize(cols, LINES)
+      crt.uniforms.srcRes.value.set(cols, LINES)
+      snap.value.set(cols, LINES)
+    }
+    size()
+    const observer = new ResizeObserver(size)
+    observer.observe(el)
+
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const timers = { a: 0, b: 0, t: 0, s: 0, m: 0 }
+    let shake = 0
+    let last = performance.now()
+    let frame = 0
+    const loop = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.1)
+      last = now
+      const t = now / 1000
+
+      const angle = still ? 0.9 : 0.9 + t * 0.05
+      camera.position.set(2 + Math.cos(angle) * 15.5, 9.5, Math.sin(angle) * 15.5)
+      if (shake > 0) {
+        shake -= dt
+        camera.position.x += (Math.random() - 0.5) * shake
+        camera.position.y += (Math.random() - 0.5) * shake
+      }
+      camera.lookAt(2.5, 0.5, 0)
+
+      for (const s of [engineer, marineA, medicA, marineB1, marineB2, medicB]) {
+        s.userData.body.position.y = Math.sin(t * 2 + s.position.x) * 0.02
+      }
+      beetle.userData.legs.forEach((leg: THREE.Group, i: number) => (leg.rotation.z = Math.sin(t * 3 + i * 1.7) * 0.12))
+      const aim = Math.atan2(marineB1.position.x - gun.position.x, marineB1.position.z - gun.position.z)
+      gun.userData.head.rotation.y = aim + Math.sin(t * 1.3) * 0.25
+
+      // marines fire in bursts, the turret steady, the scarab once a reload
+      if ((timers.a -= dt) < 0) {
+        tracer(muzzle(marineA, 0.9), muzzle(beetle, 1).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)))
+        timers.a = Math.random() < 0.3 ? 1.2 : 0.18
+      }
+      if ((timers.b -= dt) < 0) {
+        tracer(muzzle(marineB1, 0.9), muzzle(marineA, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)))
+        tracer(muzzle(marineB2, 0.9), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random()))
+        timers.b = Math.random() < 0.3 ? 1.4 : 0.22
+      }
+      if ((timers.t -= dt) < 0) {
+        tracer(muzzle(gun, 0.97), muzzle(marineB1, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)), 0xa8e0ff)
+        timers.t = 0.35
+      }
+      if ((timers.s -= dt) < 0) {
+        shell()
+        timers.s = 3
+      }
+      if ((timers.m -= dt) < 0) {
+        shout(medicA, 0x9fe0ff)
+        setTimeout(() => shout(medicB, 0xffb0a0), 1100)
+        timers.m = 2.4
+      }
+
+      for (let i = fx.length - 1; i >= 0; i--) {
+        const f = fx[i]
+        f.age += dt
+        f.tick(Math.min(f.age / f.life, 1))
+        if (f.age >= f.life) {
+          scene.remove(f.o)
+          f.o.geometry.dispose()
+          ;(f.o.material as THREE.Material).dispose()
+          fx.splice(i, 1)
+        }
+      }
+
+      renderer.setRenderTarget(target)
+      renderer.render(scene, camera)
+      renderer.setRenderTarget(null)
+      crt.uniforms.time.value = t
+      renderer.render(screenScene, flatCam)
+      frame = requestAnimationFrame(loop)
+    }
+    frame = requestAnimationFrame(loop)
+
+    return () => {
+      alive = false
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose()
+          ;(o.material as THREE.Material).dispose()
+        }
+      })
+      target.dispose()
+      crt.dispose()
+      renderer.dispose()
+      el.removeChild(renderer.domElement)
+    }
+  }, [])
+
+  return <div ref={host} className="war-games-scene" />
+}
