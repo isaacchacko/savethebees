@@ -101,6 +101,9 @@ export const RULES = {
   /** a target this close is near, and one beyond this is far */
   closeBy: 5,
   farOff: 15,
+  /** the canary: a unit that hasn't moved this far, fired, mended or built in this long is flagged as stuck */
+  stuckMove: 0.5,
+  stuckAfter: 8,
 }
 
 /** The middle of the hill. */
@@ -157,6 +160,26 @@ export interface Unit {
   fired: number
   /** for a turret, the engineer who built it */
   builder?: number
+  /** where and when it last got something done, for the canary that flags a stuck unit */
+  still: { x: number; z: number; t: number; flagged: boolean; tried: number }
+}
+
+/** A unit that got nothing done for a while: didn't move, fire, mend or build. */
+export interface Stuck {
+  unit: number
+  team: 0 | 1
+  kind: Kind
+  program: string
+  /** blocked: it kept trying to move and couldn't; idle: it stood with its action getting nothing done */
+  why: "blocked" | "idle"
+  /** the rule's action, and the source line it came from */
+  verb: string
+  line?: number
+  x: number
+  z: number
+  /** when it last got something done, and when the canary flagged it */
+  since: number
+  at: number
 }
 
 export interface Shot {
@@ -195,6 +218,7 @@ export interface Result {
   left: [number, number]
   units: Unit[]
   log: string[]
+  stuck: Stuck[]
 }
 
 function random(seed: number) {
@@ -399,6 +423,7 @@ export class Match {
       id: this.units.length, team, kind, program, x, y, z, yaw: yaw ?? (team === 0 ? Math.PI / 2 : -Math.PI / 2), turret: 0,
       hp: s.hp, ammo: 0.3 + this.rand() * 0.5, steady: 0, strafe: this.rand() < 0.5 ? 1 : -1, strafeT: 0, heard: new Map(),
       fall: 0, body, collider, shots: 0, hits: 0, dealt: 0, healed: 0, fired: 99,
+      still: { x, z, t: this.time, flagged: false, tried: 0 },
     }
     this.units.push(u)
     this.owners.set(collider.handle, u)
@@ -709,6 +734,32 @@ export class Match {
     this.go(u, next.x - u.x, next.z - u.z, face)
   }
 
+  /**
+   * A unit whose way is blocked asks the ally in its way to step aside, off its line: allies jam each other in
+   * gaps and behind tanks otherwise. A soldier can't shift a tank, and a turret doesn't move.
+   */
+  private shove(u: Unit, dx: number, dz: number) {
+    const len = Math.hypot(dx, dz)
+    const reach = STATS[u.kind].radius + len * 2
+    for (const o of this.units) {
+      if (o === u || o.team !== u.team || !this.alive(o) || o.kind === "turret") continue
+      if (o.kind === "tank" && u.kind !== "tank") continue
+      const ox = o.x - u.x
+      const oz = o.z - u.z
+      if (Math.hypot(ox, oz) > reach + STATS[o.kind].radius || ox * dx + oz * dz <= 0) continue
+      // off to whichever side of u's line it already leans
+      const side = ox * dz - oz * dx >= 0 ? 1 : -1
+      const step = STATS[o.kind].speed * STEP
+      const sx = (dz / len) * side * step
+      const sz = (-dx / len) * side * step
+      if (this.footing(o, o.x + sx, o.z + sz)) {
+        o.x += sx
+        o.z += sz
+        o.body.setNextKinematicTranslation({ x: o.x, y: o.body.translation().y, z: o.z })
+      }
+    }
+  }
+
   /** Whether a unit of this kind can stand at a point coming from where it is: ground no more than a step up or down, and room. */
   private footing(u: Unit, x: number, z: number) {
     const t = this.terrain
@@ -745,10 +796,28 @@ export class Match {
           if (this.footing(u, u.x + dx, u.z + dz)) {
             u.x += dx
             u.z += dz
-          } else if (Math.abs(dx) > 1e-6 && this.footing(u, u.x + dx, u.z)) u.x += dx
-          else if (Math.abs(dz) > 1e-6 && this.footing(u, u.x, u.z + dz)) u.z += dz
+          } else if (Math.abs(dx) > 0.3 * Math.hypot(dx, dz) && this.footing(u, u.x + dx, u.z)) u.x += dx
+          // a slide along a wall counts only when it's a real share of the step, not a sliver that gets nowhere
+          else if (Math.abs(dz) > 0.3 * Math.hypot(dx, dz) && this.footing(u, u.x, u.z + dz)) u.z += dz
+          else {
+            // the way is blocked, often by a unit the path doesn't know about: veer round it, keeping to one side
+            // so the unit works its way past instead of rocking in place
+            this.shove(u, dx, dz)
+            for (const turn of [0.8, 1.57, -0.8, -1.57]) {
+              const c = Math.cos(turn * u.strafe)
+              const sn = Math.sin(turn * u.strafe)
+              const vx = dx * c + dz * sn
+              const vz = dz * c - dx * sn
+              if (!this.footing(u, u.x + vx, u.z + vz)) continue
+              u.x += vx
+              u.z += vz
+              if (turn < 0) u.strafe = u.strafe === 1 ? -1 : 1
+              break
+            }
+          }
         }
       }
+      if (u.want) u.still.tried += dt
       u.want = undefined
       // feet onto the ground: up a ramp quickly, down into a hole under gravity
       const ground = this.terrain.surface(u.x, u.z)
@@ -949,16 +1018,28 @@ export class Match {
         return
       }
       case "build turret": {
-        // a spot in front, toward the target if it names one, else the way the engineer faces
-        const yaw = p ? Math.atan2(toward.dx, toward.dz) : u.yaw
-        const spot = { x: u.x + Math.sin(yaw) * 1.2, z: u.z + Math.cos(yaw) * 1.2 }
+        // a spot in front, toward the target if it names one, else the way the engineer faces; if an ally or a wall
+        // is there, the nearest free spot round the engineer, turning as little from that way as it can
+        const ahead = p ? Math.atan2(toward.dx, toward.dz) : u.yaw
         const t = this.terrain
-        const [i, , k] = t.cellOf(spot.x, 0, spot.z)
-        const free =
-          i >= 0 && k >= 0 && i < t.nx && k < t.nz && this.nav.canStand(i, k, 0) &&
-          !this.units.some((v) => this.alive(v) && this.dist(v, spot) < STATS[v.kind].radius + 0.4)
-        // nowhere to put it: the work starts again once there is
-        if (!free) return void (a.t = 0)
+        const free = (spot: { x: number; z: number }) => {
+          const [i, , k] = t.cellOf(spot.x, 0, spot.z)
+          return (
+            i >= 0 && k >= 0 && i < t.nx && k < t.nz && this.nav.canStand(i, k, 0) &&
+            !this.units.some((v) => this.alive(v) && this.dist(v, spot) < STATS[v.kind].radius + 0.4)
+          )
+        }
+        let yaw = ahead
+        let spot: { x: number; z: number } | undefined
+        for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+          const at = { x: u.x + Math.sin(ahead + turn) * 1.2, z: u.z + Math.cos(ahead + turn) * 1.2 }
+          if (!free(at)) continue
+          yaw = ahead + turn
+          spot = at
+          break
+        }
+        // nowhere at all to put it: the work starts again once there is
+        if (!spot) return void (a.t = 0)
         this.turnTo(u, yaw, dt)
         if (a.t < RULES.turretTime) return
         a.t = 0
@@ -1121,8 +1202,14 @@ export class Match {
       for (const u of this.units) if (this.alive(u)) this.decide(u)
       this.decideIn = RULES.decideEvery
     }
-    for (const u of this.units) if (this.alive(u)) this.act(u, STEP)
+    for (const u of this.units) {
+      if (!this.alive(u)) continue
+      const was = { shots: u.shots, healed: u.healed, events: this.events.length }
+      this.act(u, STEP)
+      if (u.shots > was.shots || u.healed > was.healed || this.events.slice(was.events).some((e) => e.kind === "build" || e.kind === "shout")) this.progress(u)
+    }
     this.move(STEP)
+    this.canary()
     this.world.step()
     for (const u of this.units) {
       // anything that somehow falls out of the world is lost
@@ -1150,7 +1237,38 @@ export class Match {
       const winner =
         hillWinner ?? (left[0] === 0 && left[1] > 0 ? 1 : left[1] === 0 && left[0] > 0 ? 0 : Math.abs(left[0] - left[1]) < 0.05 ? "draw" : left[0] > left[1] ? 0 : 1)
       const by = hillWinner !== undefined ? "hill" : !up[0] || !up[1] ? "rout" : "time"
-      this.over = { winner, by, hold: [...this.hold] as [number, number], time: this.time, left, units: this.units, log: this.log }
+      this.over = { winner, by, hold: [...this.hold] as [number, number], time: this.time, left, units: this.units, log: this.log, stuck: this.stuck }
+    }
+  }
+
+  /** Units flagged as stuck this match, each once until it gets going again. */
+  stuck: Stuck[] = []
+
+  private progress(u: Unit) {
+    u.still = { x: u.x, z: u.z, t: this.time, flagged: false, tried: 0 }
+  }
+
+  /** Flag a unit that wants to do something but has got nothing done for a while: a pathing or rule bug to look at. */
+  private canary() {
+    for (const u of this.units) {
+      if (!this.alive(u) || u.kind === "turret") continue
+      // standing still on purpose is no fault, and nor is standing once a move has got where it was going; a unit
+      // whose action should get something done (fire, mend, build) and does nothing is
+      const working = ["shoot", "breach", "heal", "repair", "build turret"].includes(u.act?.action.verb ?? "")
+      if (!u.act || u.act.action.verb === "hold" || (!working && u.still.tried < this.time - u.still.t - 1)) {
+        this.progress(u)
+        continue
+      }
+      if (Math.hypot(u.x - u.still.x, u.z - u.still.z) > RULES.stuckMove) {
+        this.progress(u)
+        continue
+      }
+      if (u.still.flagged || this.time - u.still.t < RULES.stuckAfter) continue
+      u.still.flagged = true
+      const line = Number(u.act.key.split(":")[0]) || undefined
+      const why = u.still.tried > RULES.stuckAfter * 0.75 ? "blocked" : "idle"
+      this.stuck.push({ unit: u.id, team: u.team, kind: u.kind, program: u.program, why, verb: u.act.action.verb, line, x: u.x, z: u.z, since: u.still.t, at: this.time })
+      this.log.push(`${this.time.toFixed(1)}s ${this.name(u)} ${why} at (${u.x.toFixed(1)}, ${u.z.toFixed(1)}) on "${u.act.action.verb}" since ${u.still.t.toFixed(1)}s`)
     }
   }
 

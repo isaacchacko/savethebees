@@ -149,7 +149,10 @@ export class Nav {
           const nb = k * t.nx + i
           if (Math.abs(this.tops[nb] - h0) > 1 || !this.canStand(i, k, clearance)) continue
           // no cutting a corner past something it couldn't stand on
-          if (di && dk && (!this.canStand(i, k0, clearance) || !this.canStand(i0, k, clearance))) continue
+          if (di && dk) {
+            const side = (si: number, sk: number) => this.canStand(si, sk, clearance) && Math.abs(this.tops[sk * t.nx + si] - h0) <= 1
+            if (!side(i, k0) || !side(i0, k)) continue
+          }
           const climb = this.tops[nb] !== h0 ? 0.5 : 0
           const next = cost.get(c)! + (di && dk ? 1.414 : 1) + climb
           if (next < (cost.get(nb) ?? Infinity)) {

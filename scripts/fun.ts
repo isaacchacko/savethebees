@@ -7,6 +7,7 @@
  *   node scripts/fun.ts game/meta --games 6
  *   node scripts/fun.ts game/meta --set tank.gun.speed=12 --set rules.splashDamage=40
  *   node scripts/fun.ts game/meta --json
+ *   node scripts/fun.ts game/meta --stuck     where the canary found units stuck
  */
 import fs from "node:fs"
 import path from "node:path"
@@ -47,6 +48,9 @@ let decided = 0
 let comebacks = 0
 const ends = { rout: 0, hill: 0, time: 0 }
 const worth = new Map<Kind, { points: number; value: number }>()
+/** the canary: units flagged as stuck, by why, kind and action, with a few places for each */
+const stuck = new Map<string, { n: number; where: string[] }>()
+const showStuck = args.includes("--stuck")
 
 for (let i = 0; i < armies.length; i++)
   for (let j = i + 1; j < armies.length; j++)
@@ -83,6 +87,13 @@ for (let i = 0; i < armies.length; i++)
         const at = samples[Math.floor(samples.length * 0.4)]
         if (at && at[0] !== at[1] && (at[0] > at[1] ? 0 : 1) !== r.winner) comebacks++
       }
+      for (const s of r.stuck) {
+        const key = `${s.why} ${s.kind} "${s.verb}"`
+        const e = stuck.get(key) ?? { n: 0, where: [] }
+        e.n++
+        if (e.where.length < 4) e.where.push(`${(s.team === 0) === iBlue ? armies[i].name : armies[j].name} line ${s.line} on ${map} at (${s.x.toFixed(1)}, ${s.z.toFixed(1)}) from ${s.since.toFixed(0)}s`)
+        stuck.set(key, e)
+      }
       for (const u of r.units) {
         // a turret's work counts for the engineers who build them
         const kind = u.kind === "turret" ? "engineer" : u.kind
@@ -110,6 +121,9 @@ const report = {
   byMap: Object.fromEntries(
     [...onMap].filter(([, t]) => t.games.some((g) => g)).map(([map, t]) => [map, Object.fromEntries(armies.map((a, i) => [a.name, Math.round((100 * t.wins[i]) / t.games[i])]))]),
   ),
+  /** units the canary flagged per game, and the commonest kinds */
+  stuckPerGame: Math.round((10 * [...stuck.values()].reduce((a, e) => a + e.n, 0)) / total) / 10,
+  stuck: Object.fromEntries([...stuck].sort((a, b) => b[1].n - a[1].n).map(([k, e]) => [k, showStuck ? e : e.n])),
   valuePerPoint: Object.fromEntries(KINDS.filter((k) => worth.has(k)).map((k) => [k, Math.round(worth.get(k)!.value / worth.get(k)!.points)])),
 }
 
@@ -125,6 +139,9 @@ else {
   console.log(`went to time ${report.timeouts}%, draws ${report.draws}%, comebacks ${report.comebacks}% of decided games`)
   console.log(`ended by rout ${report.ends.rout}%, by the hill ${report.ends.hill}%, by time ${report.ends.time}%`)
   console.log(`value (damage + healing) per point: ${Object.entries(report.valuePerPoint).map(([k, v]) => `${k} ${v}`).join(", ")}`)
+  const top = [...stuck].sort((a, b) => b[1].n - a[1].n)
+  console.log(`stuck units per game ${report.stuckPerGame}: ${top.slice(0, 5).map(([k, e]) => `${k} ${e.n}`).join(", ") || "none"}`)
+  if (showStuck) for (const [k, e] of top) console.log(`  ${k} ×${e.n}: ${e.where.join("; ")}`)
   console.log(`\nmean by map:`)
   for (const [map, row] of Object.entries(report.byMap)) console.log(`  ${map.padEnd(6)} ${Object.entries(row).map(([k, v]) => `${k.slice(0, 6)} ${v}%`).join(", ")}`)
 }
