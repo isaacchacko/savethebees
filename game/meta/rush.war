@@ -8,12 +8,14 @@ program rusher:
   when nearest enemy in range : flank nearest enemy
   when target of "kill" seen : approach target of "kill"
   when nearest enemy seen : approach nearest enemy
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 program caller:
   when incoming : retreat from nearest enemy
   when nearest enemy seen and not heard "kill" : shout "kill" weakest enemy
   when dying ally : heal nearest dying ally
   when hurt ally : heal weakest hurt ally
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow nearest ally marine
 units:
   6 marine rusher

@@ -12,7 +12,8 @@ program rifle:
   when nearest enemy in range : flank nearest enemy
   when nearest enemy seen : approach nearest enemy
   when target of "focus" seen : approach target of "focus"
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 
 # One tank: tanks first, dodge while reloading, breach cover that hides a target.
 program heavy:
@@ -23,13 +24,15 @@ program heavy:
   when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy in range and nearest enemy covered : breach nearest enemy
   when nearest enemy seen : approach nearest enemy
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 
 # Tech: call one focus target, then heal.
 program medic:
   when incoming : retreat from nearest enemy
   when nearest enemy seen and not heard "focus" : shout "focus" weakest enemy
   when hurt ally : heal weakest hurt ally
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow strongest ally
 
 units:

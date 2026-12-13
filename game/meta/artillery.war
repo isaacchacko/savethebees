@@ -8,7 +8,8 @@ program artillery:
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy tank covered : breach nearest enemy tank
   when nearest enemy seen : keep range from nearest enemy
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 
 # marines hunt marines, dodge whatever's flying at them, and stay out of tank range while reloading
 program hunter:
@@ -18,7 +19,8 @@ program hunter:
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when reloading and nearest enemy tank seen : keep range from nearest enemy tank
   when nearest enemy seen : keep range from nearest enemy
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 
 units:
   2 tank artillery

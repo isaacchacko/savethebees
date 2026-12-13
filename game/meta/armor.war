@@ -7,16 +7,19 @@ program tank:
   when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
   when nearest enemy in range and nearest enemy covered : breach nearest enemy
   when nearest enemy seen : keep range from nearest enemy
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 program patch:
   when incoming : retreat from nearest enemy
   when hurt ally tank : heal weakest hurt ally tank
   when hurt ally : heal weakest hurt ally
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow nearest ally tank
 program spot:
   when incoming : strafe nearest enemy
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy seen : keep range from nearest enemy
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow nearest ally tank
 units:
   2 tank tank

@@ -41,6 +41,7 @@ let draws = 0
 let length = 0
 let decided = 0
 let comebacks = 0
+const ends = { rout: 0, hill: 0, time: 0 }
 const worth = new Map<Kind, { points: number; value: number }>()
 
 for (let i = 0; i < armies.length; i++)
@@ -62,6 +63,7 @@ for (let i = 0; i < armies.length; i++)
       share[j][i] += (1 - score) / games
       total++
       length += r.time
+      ends[r.by]++
       if (r.time >= LIMIT - STEP) timeouts++
       if (r.winner === "draw") draws++
       else {
@@ -91,6 +93,8 @@ const report = {
   timeouts: Math.round((100 * timeouts) / total),
   draws: Math.round((100 * draws) / total),
   comebacks: decided ? Math.round((100 * comebacks) / decided) : 0,
+  /** how the games ended, as shares: one side wiped out, the hill held, or time */
+  ends: { rout: Math.round((100 * ends.rout) / total), hill: Math.round((100 * ends.hill) / total), time: Math.round((100 * ends.time) / total) },
   valuePerPoint: Object.fromEntries(KINDS.filter((k) => worth.has(k)).map((k) => [k, Math.round(worth.get(k)!.value / worth.get(k)!.points)])),
 }
 
@@ -104,5 +108,6 @@ else {
   })
   console.log(`\n${total} games, mean ${report.meanLength}s; spread between best and worst ${report.spread} points`)
   console.log(`went to time ${report.timeouts}%, draws ${report.draws}%, comebacks ${report.comebacks}% of decided games`)
+  console.log(`ended by rout ${report.ends.rout}%, by the hill ${report.ends.hill}%, by time ${report.ends.time}%`)
   console.log(`value (damage + healing) per point: ${Object.entries(report.valuePerPoint).map(([k, v]) => `${k} ${v}`).join(", ")}`)
 }

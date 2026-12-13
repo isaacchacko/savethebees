@@ -7,6 +7,7 @@ program kite:
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy in range : flank nearest enemy
   when nearest enemy seen : approach nearest enemy
-  otherwise : advance
+  when they hold the hill and not on the hill : approach the hill
+  otherwise : approach the hill
 units:
   10 marine kite

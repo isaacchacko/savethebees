@@ -92,7 +92,14 @@ export const RULES = {
   decideEvery: 0.25,
   /** seconds of an engineer's work to put up a turret */
   turretTime: 4,
+  /** the hill in the middle of the field: how far out from its middle counts as on it */
+  hillRadius: 4,
+  /** seconds a side has to hold the hill, all told, to win there and then; 0 turns the hill off */
+  hillWin: 60,
 }
+
+/** The middle of the hill. */
+export const HILL_AT = { x: 0, z: 0 }
 export const STEP = 1 / 30
 export const LIMIT = 180
 
@@ -174,6 +181,10 @@ export type Event =
   | { kind: "death"; unit: number }
 
 export interface Result {
+  /** how it ended: one side wiped out, one side held the hill long enough, or time ran out */
+  by: "rout" | "hill" | "time"
+  /** seconds each side has held the hill */
+  hold: [number, number]
   winner: 0 | 1 | "draw"
   time: number
   left: [number, number]
@@ -199,11 +210,14 @@ export function layField(t: Terrain) {
   const hill = (x: number, z: number) => {
     const edge = Math.max(0, Math.abs(z) - 10) * 0.7 + Math.max(0, Math.abs(x) - 21) * 0.8
     const roll = Math.sin(x * 0.35) * Math.cos(z * 0.3) * 0.6 + 0.6
-    return edge + (Math.abs(z) > 9 ? roll * 0.6 : 0)
+    // the hill in the middle: a low plateau a step up, open on top, so a fight for it is a fight in the open
+    const plateau = Math.hypot(x - HILL_AT.x, z - HILL_AT.z) < RULES.hillRadius ? 0.5 : 0
+    return edge + (Math.abs(z) > 9 ? roll * 0.6 : 0) + plateau
   }
   const blocks: [number, number, number, number, number][] = [
     // x0, x1, z0, z1, height
-    [-0.6, 0.6, -2.5, 2.5, 1.5],
+    // rocks on the hill's flanks, outside it, to fight from
+    [-1, 0, 5.5, 8, 1.5],
     [-7, -6, 3, 7, 1],
     [-7, -6, -7, -3, 1],
     [-13, -12, -1.5, 1.5, 1.5],
@@ -239,6 +253,10 @@ export class Match {
   meshes = new Map<string, ChunkMesh>()
   private decideIn = 0
   over?: Result
+  /** seconds each side has held the hill, who holds it this step, and whether both sides are on it */
+  hold: [number, number] = [0, 0]
+  holder?: 0 | 1
+  contested = false
   /** what each side last saw of each enemy, and when: the fog of war's memory */
   memory: [Map<number, { x: number; z: number; t: number }>, Map<number, { x: number; z: number; t: number }>] = [new Map(), new Map()]
   /** sight and line of fire, worked out at most once a step for each pair */
@@ -444,6 +462,10 @@ export class Match {
         case "reloading": return !!gun && u.ammo < 1
         case "ready": return !!gun && u.ammo >= 1
         case "incoming": return this.shots.some((p) => p.at === u.id)
+        case "ours": return this.holder === u.team
+        case "theirs": return this.holder !== undefined && this.holder !== u.team
+        case "contested": return this.contested
+        case "on hill": return this.onHill(u)
         case "alone": return !this.units.some((o) => o !== u && this.alive(o) && o.team === u.team && this.dist(u, o) < RULES.alone)
         case "outnumbered":
         case "outnumbering": {
@@ -482,7 +504,13 @@ export class Match {
   }
 
   /** Where a place lies from a unit: straight down the field from it, at the enemy's end or its own. */
+  /** Whether a unit counts as on the hill: alive, able to move, and within its reach. Turrets don't hold ground. */
+  onHill(u: Unit) {
+    return this.alive(u) && u.kind !== "turret" && this.dist(u, HILL_AT) <= RULES.hillRadius
+  }
+
   private placeOf(u: Unit, t: Target) {
+    if (t.place === "hill") return { ...HILL_AT }
     const home = u.team === 0 ? -1 : 1
     const end = t.place === "enemy" ? -home : home
     return { x: end * (FIELD.x - 4), z: u.z }
@@ -699,7 +727,8 @@ export class Match {
     }
     switch (a.action.verb) {
       case "approach":
-        if (toward.d > (o ? range * 0.85 : 1)) this.travel(u, p!.x, p!.z)
+        // a unit is close enough well in range of its target, well inside the hill, or right at any other place
+        if (toward.d > (o ? range * 0.85 : a.action.target?.place === "hill" ? RULES.hillRadius * 0.6 : 1)) this.travel(u, p!.x, p!.z)
         return
       case "follow":
         if (toward.d > 2) this.travel(u, o!.x, o!.z)
@@ -990,11 +1019,19 @@ export class Match {
     if (this.terrain.dirty.size) this.rebuildGround()
     this.time += STEP
     this.decideIn -= STEP
+    // the hill: a side alone on it holds it for this step
+    const there = [0, 1].map((t) => this.units.some((u) => u.team === t && this.onHill(u)))
+    this.contested = there[0] && there[1]
+    this.holder = there[0] !== there[1] ? (there[0] ? 0 : 1) : undefined
+    if (this.holder !== undefined) this.hold[this.holder] += STEP
     const up = [0, 1].map((t) => this.units.some((u) => u.team === t && this.alive(u)))
-    if (!up[0] || !up[1] || this.time >= LIMIT) {
+    const hillWinner = RULES.hillWin ? ([0, 1] as const).find((t) => this.hold[t] >= RULES.hillWin) : undefined
+    if (!up[0] || !up[1] || hillWinner !== undefined || this.time >= LIMIT) {
       const left: [number, number] = [this.side(0), this.side(1)]
-      const winner = left[0] === 0 && left[1] > 0 ? 1 : left[1] === 0 && left[0] > 0 ? 0 : Math.abs(left[0] - left[1]) < 0.05 ? "draw" : left[0] > left[1] ? 0 : 1
-      this.over = { winner, time: this.time, left, units: this.units, log: this.log }
+      const winner =
+        hillWinner ?? (left[0] === 0 && left[1] > 0 ? 1 : left[1] === 0 && left[0] > 0 ? 0 : Math.abs(left[0] - left[1]) < 0.05 ? "draw" : left[0] > left[1] ? 0 : 1)
+      const by = hillWinner !== undefined ? "hill" : !up[0] || !up[1] ? "rout" : "time"
+      this.over = { winner, by, hold: [...this.hold] as [number, number], time: this.time, left, units: this.units, log: this.log }
     }
   }
 

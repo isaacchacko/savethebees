@@ -17,6 +17,10 @@ An engineer's turret can't be bought: it takes 4 s of the engineer's work, and e
 
 Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in front of it and all around within 3. Ground and walls block vision.
 
+## The hill
+
+A low plateau in the middle of the field, a step up, is the hill. For every second one side has units on it and the other has none, that side holds it; the first side to hold it for 60 seconds in all wins on the spot. Turrets don't count. Wiping out the other side still wins too, and so does leading on health at the time limit.
+
 ## The field
 
 - The field is 48 by 28, in 3D. Blue starts at the left, and red at the right. The field is mirrored, so the two sides start equal. Hills rise along its edges.
@@ -61,12 +65,12 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 - `[nearest | farthest | weakest | strongest] [hurt | dying] (enemy | ally) [marine | tank | engineer | tech | turret]`. The default pick is `nearest`. Examples: `weakest enemy`, `nearest hurt ally`, `farthest enemy tank`.
 - `target of "topic"`: the unit that the last shout on that topic named. A shout stays fresh for 6 s.
 - `me`.
-- Places: `enemy side` and `our side`, the far end of the field straight ahead of the unit, or its own end. A place works only with `approach`, `retreat from`, `wall off` and `fortify between me and`; with these, an engineer can build before it sees an enemy.
+- Places: `the hill`, `enemy side` and `our side`, the far end of the field straight ahead of the unit, or its own end. A place works only with `approach`, `retreat from`, `wall off` and `fortify between me and`; with these, an engineer can build before it sees an enemy.
 - Enemies are only the ones that this unit sees. Allies are all living allies except `me`.
 
 ### Conditions
 
-- About yourself: `dying` (below 30% health), `hurt` (below 70%), `fresh`, `reloading`, `ready`, `alone` (no ally within 6), `outnumbered` (more enemies in sight than allies within 10), `outnumbering`, `incoming` (an enemy shot fired at you is in flight), `heard "topic"`.
+- About yourself: `dying` (below 30% health), `hurt` (below 70%), `fresh`, `reloading`, `ready`, `alone` (no ally within 6), `outnumbered` (more enemies in sight than allies within 10), `outnumbering`, `incoming` (an enemy shot fired at you is in flight), `heard "topic"`, `we hold the hill`, `they hold the hill`, `hill contested` (both sides on it), `on the hill`.
 - About a target: `<target>` followed by one of `seen` (the target exists), `in range`, `too close` (inside your minimum range), `out of range`, `in sight`, `hidden`, `exposed` (no cover blocks your shot), `covered`, `reloading`, `ready`, `about to fire` (loaded and steadying its aim), `aiming at me`, `dying`, `hurt`, `fresh`. A bare `<target>` means `seen`.
 - `not <condition>`.
 

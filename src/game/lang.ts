@@ -24,12 +24,21 @@ export interface Target {
   kind?: Kind
   topic?: string
   /** for a place: the enemy's end of the field, or this side's own */
-  place?: "enemy" | "ours"
+  place?: "enemy" | "ours" | "hill"
+}
+
+/** What's going on at the hill in the middle of the field, as a unit can ask it. */
+type Hill = "ours" | "theirs" | "contested" | "on hill"
+const HILL: Record<string, Hill> = {
+  "we hold the hill": "ours",
+  "they hold the hill": "theirs",
+  "hill contested": "contested",
+  "on the hill": "on hill",
 }
 
 export type Cond =
   | { not: Cond }
-  | { self: "dying" | "hurt" | "fresh" | "reloading" | "ready" | "outnumbered" | "outnumbering" | "alone" | "incoming" }
+  | { self: "dying" | "hurt" | "fresh" | "reloading" | "ready" | "outnumbered" | "outnumbering" | "alone" | "incoming" | Hill }
   | { heard: string }
   | { target: Target; is: Predicate }
 
@@ -150,6 +159,7 @@ function target(ws: string[], line: number): [Target, number] {
   if (ws[0] === "me") return [{ side: "me", pick: "nearest" }, 1]
   if (ws[0] === "enemy" && ws[1] === "side") return [{ side: "place", pick: "nearest", place: "enemy" }, 2]
   if (ws[0] === "our" && ws[1] === "side") return [{ side: "place", pick: "nearest", place: "ours" }, 2]
+  if (ws[0] === "the" && ws[1] === "hill") return [{ side: "place", pick: "nearest", place: "hill" }, 2]
   if (ws[0] === "target" && ws[1] === "of") {
     const topic = ws[2]
     if (!topic?.startsWith('"')) fail(line, `"target of" needs a topic in quotes`)
@@ -168,6 +178,8 @@ function target(ws: string[], line: number): [Target, number] {
 function cond(text: string, line: number): Cond {
   const ws = words(text)
   if (ws[0] === "not") return { not: cond(ws.slice(1).join(" "), line) }
+  const hill = HILL[ws.join(" ")]
+  if (hill) return { self: hill }
   if (ws.length === 1 && ["dying", "hurt", "fresh", "reloading", "ready", "outnumbered", "outnumbering", "alone", "incoming"].includes(ws[0])) {
     return { self: ws[0] as "dying" }
   }

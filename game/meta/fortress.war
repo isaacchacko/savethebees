@@ -5,6 +5,7 @@ program mason:
   when hurt ally turret : repair weakest hurt ally turret
   when nearest enemy seen : build turret toward nearest enemy
   when nearest enemy seen : fortify between me and nearest enemy
+  when they hold the hill and not on the hill : approach the hill
   otherwise : build turret toward enemy side
 program sentry:
   when incoming : take cover from nearest enemy
@@ -13,6 +14,7 @@ program sentry:
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when reloading and nearest enemy seen : take cover from nearest enemy
   when nearest enemy seen : hold
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow nearest ally turret
 program gun:
   when incoming and reloading : strafe nearest enemy
@@ -20,10 +22,12 @@ program gun:
   when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
   when nearest enemy in range and nearest enemy covered : breach nearest enemy
   when nearest enemy seen : keep range from nearest enemy
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow nearest ally engineer
 program medic:
   when incoming : take cover from nearest enemy
   when hurt ally : heal weakest hurt ally
+  when they hold the hill and not on the hill : approach the hill
   otherwise : follow nearest ally marine
 units:
   1 tank gun

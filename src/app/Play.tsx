@@ -131,7 +131,7 @@ export default function Play() {
           <dt>Tank</dt>
           <dd>shells from range, and blasts craters in walls and ground</dd>
           <dt>Engineer</dt>
-          <dd>builds walls and repairs tanks</dd>
+          <dd>builds walls and turrets, and repairs tanks and turrets</dd>
           <dt>Tech</dt>
           <dd>heals soldiers, and is the only one who can shout</dd>
         </dl>
@@ -235,11 +235,11 @@ function Words() {
       </p>
       <h4>Targets</h4>
       <p>
-        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech, turret] · <code>target of &quot;topic&quot;</code> · <code>me</code> · places: <code>enemy side</code>, <code>our side</code>
+        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech, turret] · <code>target of &quot;topic&quot;</code> · <code>me</code> · places: <code>the hill</code>, <code>enemy side</code>, <code>our side</code>
       </p>
       <h4>Conditions</h4>
       <p>
-        Yourself: dying, hurt, fresh, reloading, ready, incoming, alone, outnumbered, outnumbering, heard &quot;topic&quot;. A target: seen, in range, too close, out of
+        Yourself: dying, hurt, fresh, reloading, ready, incoming, alone, outnumbered, outnumbering, heard &quot;topic&quot;, we hold the hill, they hold the hill, hill contested, on the hill. A target: seen, in range, too close, out of
         range, in sight, hidden, exposed, covered, reloading, ready, about to fire, aiming at me, dying, hurt, fresh. <code>not</code> before any.
       </p>
       <h4>Actions</h4>

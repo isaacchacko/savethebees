@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import * as THREE from "three"
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { parse, type Army } from "@/game/lang"
-import { FORT, Match, STATS, STEP, loadPhysics, type Result, type Unit } from "@/game/sim"
+import { FORT, HILL_AT, Match, RULES, STATS, STEP, loadPhysics, type Result, type Unit } from "@/game/sim"
 
 /** Lines the scene renders at, before the CRT pass scales it up. */
 const LINES = 320
@@ -338,6 +338,15 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
     const chunks = new Map<string, { mesh: THREE.Mesh; from: unknown }>()
     const field = new THREE.Group()
     scene.add(field)
+    // the hill's edge, drawn on the plateau in the color of whoever holds it
+    const hill = new THREE.Mesh(
+      new THREE.RingGeometry(RULES.hillRadius - 0.18, RULES.hillRadius, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }),
+    )
+    hill.rotation.x = -Math.PI / 2
+    hill.position.set(HILL_AT.x, 0.53, HILL_AT.z)
+    hill.visible = RULES.hillWin > 0
+    scene.add(hill)
     const fx: { o: THREE.Mesh; life: number; age: number; tick: (k: number) => void }[] = []
     const add = (o: THREE.Mesh, life: number, tick: (k: number) => void = () => {}) => {
       scene.add(o)
@@ -733,8 +742,20 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
         }
 
         const clock = `${Math.floor(m.time / 60)}:${String(Math.floor(m.time % 60)).padStart(2, "0")}`
-        const verdict = m.over ? (m.over.winner === "draw" ? "draw" : `${names[m.over.winner]} wins`) : clock
-        board.innerHTML = `<span class="blue">${names[0]}</span> vs <span class="red">${names[1]}</span> · ${verdict}`
+        const verdict = m.over
+          ? m.over.winner === "draw"
+            ? "draw"
+            : `${names[m.over.winner]} ${m.over.by === "hill" ? "takes the hill" : "wins"}`
+          : clock
+        const held = RULES.hillWin
+          ? ` · hill <span class="blue">${Math.floor(m.hold[0])}</span>–<span class="red">${Math.floor(m.hold[1])}</span> of ${RULES.hillWin}`
+          : ""
+        board.innerHTML = `<span class="blue">${names[0]}</span> vs <span class="red">${names[1]}</span> · ${verdict}${held}`
+        // the ring takes the holder's color, and flickers while both sides are on it
+        const ring = hill.material as THREE.MeshBasicMaterial
+        if (m.contested) ring.color.set(Math.sin(t * 12) > 0 ? 0xffe080 : 0xffffff)
+        else ring.color.set(m.holder === 0 ? 0x7fb0ff : m.holder === 1 ? 0xff9080 : 0xffffff)
+        ring.opacity = m.holder !== undefined || m.contested ? 0.85 : 0.45
       }
 
       for (let i = fx.length - 1; i >= 0; i--) {
