@@ -51,9 +51,10 @@ const worth = new Map<Kind, { points: number; value: number }>()
 for (let i = 0; i < armies.length; i++)
   for (let j = i + 1; j < armies.length; j++)
     for (let n = 0; n < games; n++) {
-      // the first platoon plays blue on even games and red on odd ones, and each map comes round once for each side
+      // the first platoon plays blue on even games and red on odd ones; four games cover the four maps, and eight
+      // play each map once from each side
       const iBlue = n % 2 === 0
-      const map = only ?? MAPS[Math.floor(n / 2) % MAPS.length]
+      const map = only ?? MAPS[(Math.floor(n / 2) + (n % 2) * 2) % MAPS.length]
       const m = iBlue ? new Match(armies[i].army, armies[j].army, 1000 + n, map) : new Match(armies[j].army, armies[i].army, 1000 + n, map)
       const samples: [number, number][] = []
       let steps = 0

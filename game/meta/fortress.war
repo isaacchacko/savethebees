@@ -1,36 +1,22 @@
 army "Fortress"
-# engineers put up turrets and walls in front, marines fight from behind them, the tank shells from the back
+# engineers raise turrets on the hill; marines fight from among them and hold it
 program mason:
-  when incoming : take cover from nearest enemy
-  when they hold the hill and not on the hill : approach the hill
+  when not on the hill : approach the hill
+  when on the hill : build turret toward enemy side
   when hurt ally turret : repair weakest hurt ally turret
-  when nearest enemy seen : build turret toward nearest enemy
   when nearest enemy seen : fortify between me and nearest enemy
-  otherwise : build turret toward enemy side
-program sentry:
-  when incoming : take cover from nearest enemy
-  when they hold the hill and not on the hill : approach the hill
-  when dying : take cover from nearest enemy
-  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
-  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
-  when reloading and nearest enemy seen : take cover from nearest enemy
-  when nearest enemy seen : hold
+  otherwise : fortify between me and enemy side
+program rifle:
+  when incoming : strafe nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when dying and outnumbered : retreat from nearest enemy
+  when nearest enemy tech in range and nearest enemy tech exposed : shoot nearest enemy tech
+  when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range : flank nearest enemy
+  when nearest enemy seen : approach nearest enemy
+  when not on the hill : approach the hill
   otherwise : follow nearest ally turret
-program gun:
-  when incoming and reloading : strafe nearest enemy
-  when they hold the hill and not on the hill : approach the hill
-  when nearest enemy too close : retreat from nearest enemy
-  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
-  when nearest enemy in range and nearest enemy covered : breach nearest enemy
-  when nearest enemy seen : keep range from nearest enemy
-  otherwise : follow nearest ally engineer
-program medic:
-  when incoming : take cover from nearest enemy
-  when they hold the hill and not on the hill : approach the hill
-  when hurt ally : heal weakest hurt ally
-  otherwise : follow nearest ally marine
 units:
-  1 tank gun
   2 engineer mason
-  3 marine sentry
-  1 tech medic
+  8 marine rifle

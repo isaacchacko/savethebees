@@ -1,27 +1,30 @@
 army "Armor"
-# two tanks with a tech to patch them and a marine to spot
+# two tanks drive for the hill and hold it; support keeps them whole and contests it
 program tank:
-  when incoming and reloading : strafe nearest enemy
   when they hold the hill and not on the hill : approach the hill
   when nearest enemy too close : retreat from nearest enemy
-  when ready and nearest enemy tank in range and nearest enemy tank exposed : shoot nearest enemy tank
-  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy tank in range and nearest enemy tank exposed : shoot nearest enemy tank
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when not on the hill : approach the hill
   when nearest enemy in range and nearest enemy covered : breach nearest enemy
-  when nearest enemy seen : keep range from nearest enemy
-  otherwise : approach the hill
-program patch:
-  when incoming : retreat from nearest enemy
+  when nearest enemy seen : shoot nearest enemy
+  otherwise : hold
+program wrench:
   when they hold the hill and not on the hill : approach the hill
-  when hurt ally tank : heal weakest hurt ally tank
-  when hurt ally : heal weakest hurt ally
-  otherwise : follow nearest ally tank
-program spot:
+  when incoming : take cover from nearest enemy
+  when hurt ally tank : repair weakest hurt ally tank
+  when nearest enemy seen : take cover from nearest enemy
+  otherwise : follow weakest ally tank
+program rifle:
   when incoming : strafe nearest enemy
   when they hold the hill and not on the hill : approach the hill
-  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when not on the hill : approach the hill
   when nearest enemy seen : keep range from nearest enemy
   otherwise : follow nearest ally tank
 units:
   2 tank tank
-  1 tech patch
-  1 marine spot
+  1 engineer wrench
+  2 marine rifle

@@ -1,23 +1,24 @@
 army "Long Shadow II"
 
-# tanks duel tanks first, sidestep shells in flight, and hold the edge of their range
 program artillery:
-  when incoming and nearest enemy seen : strafe nearest enemy
   when they hold the hill and not on the hill : approach the hill
+  when nearest enemy too close : retreat from nearest enemy
   when ready and nearest enemy tank in range and nearest enemy tank exposed : shoot nearest enemy tank
-  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
-  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy tank covered : breach nearest enemy tank
-  when nearest enemy seen : keep range from nearest enemy
+  when nearest enemy in range and nearest enemy covered : breach nearest enemy
+  when nearest enemy tank seen : keep range from nearest enemy tank
+  when nearest enemy seen : approach nearest enemy
   otherwise : approach the hill
 
-# marines hunt marines, dodge whatever's flying at them, and stay out of tank range while reloading
 program hunter:
   when incoming and nearest enemy seen : strafe nearest enemy
   when they hold the hill and not on the hill : approach the hill
   when dying : retreat from nearest enemy
-  when ready and nearest enemy marine in range and nearest enemy marine exposed : shoot nearest enemy marine
-  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when reloading and nearest enemy ready and nearest enemy aiming at me : strafe nearest enemy
+  when weakest enemy marine in range and weakest enemy marine exposed : shoot weakest enemy marine
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when reloading and nearest enemy tank seen : keep range from nearest enemy tank
   when nearest enemy seen : keep range from nearest enemy
   otherwise : approach the hill

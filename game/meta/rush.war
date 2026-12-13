@@ -1,13 +1,28 @@
 army "Rush"
-# six marines and two techs that close fast, call one target, and keep each other standing
+# five marines close and focus the called target, two shadow the enemy tank, two techs call and heal
 program rusher:
   when incoming : strafe nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
   when they hold the hill and not on the hill : approach the hill
+  when reloading and nearest enemy ready and nearest enemy aiming at me : strafe nearest enemy
+  when reloading and nearest enemy tank in range : strafe nearest enemy tank
   when target of "kill" in range and target of "kill" exposed : shoot target of "kill"
+  when weakest enemy tech in range and weakest enemy tech exposed : shoot weakest enemy tech
   when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
   when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy in range : flank nearest enemy
   when target of "kill" seen : approach target of "kill"
+  when nearest enemy seen : approach nearest enemy
+  otherwise : approach the hill
+program hugger:
+  when they hold the hill and not on the hill : approach the hill
+  when ready and nearest enemy tank seen and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy tank seen : follow nearest enemy tank
+  when incoming : strafe nearest enemy
+  when target of "kill" in range and target of "kill" exposed : shoot target of "kill"
+  when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range : flank nearest enemy
   when nearest enemy seen : approach nearest enemy
   otherwise : approach the hill
 program caller:
@@ -18,5 +33,6 @@ program caller:
   when hurt ally : heal weakest hurt ally
   otherwise : follow nearest ally marine
 units:
-  6 marine rusher
+  5 marine rusher
+  2 marine hugger
   2 tech caller

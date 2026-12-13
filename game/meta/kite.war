@@ -1,12 +1,18 @@
 army "Kite"
-# ten marines that dance across the tanks' line of fire and shoot between shells
+
 program kite:
   when incoming : strafe nearest enemy
   when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
   when they hold the hill and not on the hill : approach the hill
+  when dying and outnumbered : retreat from nearest enemy
+  when nearest enemy tech in range and nearest enemy tech exposed : shoot nearest enemy tech
   when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when not outnumbering and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when not outnumbering and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy tech seen and nearest enemy in range : approach nearest enemy
   when nearest enemy in range : flank nearest enemy
+  when on the hill and nearest enemy seen : strafe nearest enemy
   when nearest enemy seen : approach nearest enemy
   otherwise : approach the hill
 units:
