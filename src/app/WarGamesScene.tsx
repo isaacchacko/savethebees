@@ -468,6 +468,7 @@ export default function WarGamesScene() {
 
     type Step =
       | { do: "move"; to: () => THREE.Vector3; face?: () => THREE.Vector3; say?: string }
+      // aim turns onto the target and holds steady; the shot after it waits on the reload, not the aim
       | { do: "aim"; at: () => THREE.Vector3; time: number }
       | { do: "shoot"; fire: (landed: () => void) => void }
       | { do: "wait"; until: () => boolean; say: string }
@@ -489,27 +490,31 @@ export default function WarGamesScene() {
       phase: number
       kick: number
       drove: number
+      /** seconds a full reload takes; 0 for a unit without a gun */
+      reload: number
+      /** how loaded the gun is, from just fired (0) to ready (1); it reloads whatever the unit is doing */
+      ammo: number
       bar: THREE.Group
       label: HTMLDivElement
     }
 
-    const unit = (o: THREE.Object3D, kind: Unit["kind"], speed: number, turn: number, height: number): Unit => {
+    const unit = (o: THREE.Object3D, kind: Unit["kind"], speed: number, turn: number, height: number, reload = 0): Unit => {
       const bar = meter()
       scene.add(bar)
       const label = document.createElement("div")
       label.className = "unit-label"
       el.appendChild(label)
-      return { o, kind, speed, turn, height, plan: [], i: 0, k: 0, started: false, inFlight: 0, phase: 0, kick: 0, drove: 0, bar, label }
+      return { o, kind, speed, turn, height, reload, ammo: Math.random() * 0.6, plan: [], i: 0, k: 0, started: false, inFlight: 0, phase: 0, kick: 0, drove: 0, bar, label }
     }
 
-    const A = unit(marineA, "soldier", 1.7, 5, 2)
-    const B1 = unit(marineB1, "soldier", 1.7, 5, 2)
-    const B2 = unit(marineB2, "soldier", 1.7, 5, 2)
+    const A = unit(marineA, "soldier", 1.7, 5, 2, 2.4)
+    const B1 = unit(marineB1, "soldier", 1.7, 5, 2, 2.4)
+    const B2 = unit(marineB2, "soldier", 1.7, 5, 2, 2.6)
     const eng = unit(engineer, "soldier", 1.3, 4, 2)
     const tA = unit(techA, "soldier", 1.4, 4, 2.2)
     const tB = unit(techB, "soldier", 1.4, 4, 2.2)
-    const tank = unit(beetle, "tank", 0.8, 0.5, 2.4)
-    const sentry = unit(gun, "turret", 0, 1.2, 1.75)
+    const tank = unit(beetle, "tank", 0.8, 0.5, 2.4, 7)
+    const sentry = unit(gun, "turret", 0, 1.2, 1.75, 3)
     const units = [A, B1, B2, eng, tA, tB, tank, sentry]
 
     const yawTo = (from: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.x - from.x, to.z - from.z)
@@ -527,9 +532,10 @@ export default function WarGamesScene() {
       const head = u.kind === "turret" ? u.o.userData.head : u.o.userData.turret
       return turnTo(head, yaw - u.o.rotation.y, u.turn, dt)
     }
-    const aiming = (u: Unit) => {
+    /** Loaded, on target and steadying: the shot is coming. */
+    const aboutToFire = (u: Unit) => {
       const s = u.plan[u.i]
-      return s.do === "aim" ? u.k / s.time : 0
+      return s.do === "aim" && u.ammo >= 1 && u.k / s.time > 0.4
     }
 
     /** Run one frame of a unit's current step, and move on when it's done. */
@@ -559,10 +565,11 @@ export default function WarGamesScene() {
           return
         }
         case "aim":
-          if (aimAt(u, s.at(), dt)) u.k += dt
-          if (u.k >= s.time) next()
+          if (aimAt(u, s.at(), dt)) u.k = Math.min(u.k + dt, s.time)
+          if (u.k >= s.time && u.ammo >= 1) next()
           return
         case "shoot":
+          u.ammo = 0
           u.kick = 1
           u.inFlight++
           s.fire(() => u.inFlight--)
@@ -606,40 +613,40 @@ export default function WarGamesScene() {
 
     // the blue marine trades shots with the tank, and steps aside whenever the red marine is about to fire
     A.plan = [
-      { do: "aim", at: () => chest(beetle), time: 2.2 },
+      { do: "aim", at: () => chest(beetle), time: 0.6 },
       { do: "shoot", fire: (l) => bullet(tip(marineA), beetle, 0xffe08a, l) },
-      { do: "wait", until: () => aiming(B1) > 0.55, say: "marine about to fire" },
+      { do: "wait", until: () => aboutToFire(B1), say: "marine about to fire" },
       { do: "move", to: side(1), face: () => marineB1.position, say: "strafe" },
-      { do: "aim", at: () => chest(beetle), time: 2.2 },
+      { do: "aim", at: () => chest(beetle), time: 0.6 },
       { do: "shoot", fire: (l) => bullet(tip(marineA), beetle, 0xffe08a, l) },
-      { do: "wait", until: () => aiming(B1) > 0.55, say: "marine about to fire" },
+      { do: "wait", until: () => aboutToFire(B1), say: "marine about to fire" },
       { do: "move", to: side(-1), face: () => marineB1.position, say: "strafe" },
     ]
     B1.plan = [
-      { do: "aim", at: () => chest(marineA), time: 2.4 },
+      { do: "aim", at: () => chest(marineA), time: 0.7 },
       { do: "shoot", fire: (l) => bullet(tip(marineB1), marineA, 0xffe08a, l) },
       { do: "wait", until: landed(B1), say: "shot lands" },
     ]
     B2.plan = [
       { do: "move", to: spot(5, 6) },
-      { do: "aim", at: () => new THREE.Vector3(2.6, 1, 2.2), time: 2.6 },
+      { do: "aim", at: () => new THREE.Vector3(2.6, 1, 2.2), time: 0.6 },
       { do: "shoot", fire: (l) => bullet(tip(marineB2), new THREE.Vector3(2.6, 1, 2.2), 0xffe08a, l) },
       { do: "move", to: spot(5.8, 4.2) },
-      { do: "aim", at: () => new THREE.Vector3(2.6, 1, 1.4), time: 2.6 },
+      { do: "aim", at: () => new THREE.Vector3(2.6, 1, 1.4), time: 0.6 },
       { do: "shoot", fire: (l) => bullet(tip(marineB2), new THREE.Vector3(2.6, 1, 1.4), 0xffe08a, l) },
     ]
     tank.plan = [
-      { do: "aim", at: () => new THREE.Vector3(2.5, 1, -1.2), time: 4 },
+      { do: "aim", at: () => new THREE.Vector3(2.5, 1, -1.2), time: 1.2 },
       { do: "shoot", fire: shell },
       { do: "wait", until: landed(tank), say: "shell lands" },
       { do: "move", to: spot(8.2, -0.4) },
-      { do: "aim", at: () => new THREE.Vector3(2.5, 1, 1.3), time: 4 },
+      { do: "aim", at: () => new THREE.Vector3(2.5, 1, 1.3), time: 1.2 },
       { do: "shoot", fire: shell },
       { do: "wait", until: landed(tank), say: "shell lands" },
       { do: "move", to: spot(9.5, 0.8) },
     ]
     sentry.plan = [
-      { do: "aim", at: () => chest(marineB1), time: 3 },
+      { do: "aim", at: () => chest(marineB1), time: 0.8 },
       { do: "shoot", fire: (l) => bullet(tip(gun), marineB1, 0xa8e0ff, l) },
       { do: "wait", until: landed(sentry), say: "shot lands" },
     ]
@@ -657,7 +664,7 @@ export default function WarGamesScene() {
       { do: "heal", who: () => marineA, time: 2.5 },
       { do: "move", to: spot(-3.5, -4) },
       { do: "shout", topic: "blue", color: 0x9fe0ff, time: 1.6 },
-      { do: "wait", until: () => aiming(tank) > 0.6, say: "tank about to fire" },
+      { do: "wait", until: () => aboutToFire(tank), say: "tank about to fire" },
     ]
     tB.plan = [
       { do: "shout", topic: "red", color: 0xffb0a0, time: 1.6 },
@@ -679,8 +686,9 @@ export default function WarGamesScene() {
       if (s.do === "shout") return `shout "${s.topic}"`
       return s.do
     }
-    /** How far through its act a unit is, for its bar; none while it moves or waits. */
+    /** A gun's bar is its reload, always; anyone else's is how far through its act it is, none while it moves or waits. */
     const progress = (u: Unit) => {
+      if (u.reload) return u.ammo
       const s = u.plan[u.i]
       if (s.do === "aim" || s.do === "heal" || s.do === "shout") return u.k / s.time
       if (s.do === "build") return u.k
@@ -803,6 +811,7 @@ export default function WarGamesScene() {
       camera.updateMatrixWorld()
 
       for (const u of units) {
+        if (u.reload) u.ammo = Math.min(1, u.ammo + dt / u.reload)
         run(u, dt, t)
         if (u.kind === "soldier") pose(u, dt, t)
         if (u.kind === "tank") beetle.userData.rumble(t, dt, u.drove)
@@ -815,7 +824,8 @@ export default function WarGamesScene() {
         if (k !== undefined) {
           const fill = u.bar.userData.fill as THREE.Mesh
           fill.scale.x = Math.max(Math.min(k, 1), 0.001)
-          ;(fill.material as THREE.MeshBasicMaterial).color.set(u.plan[u.i].do === "aim" && k > 0.85 ? 0xff5a3a : 0xf2f2e8)
+          // red once the gun is loaded: it can fire as soon as its aim is steady
+          ;(fill.material as THREE.MeshBasicMaterial).color.set(u.reload && k >= 1 ? 0xff5a3a : 0xf2f2e8)
           u.bar.position.set(u.o.position.x, u.height, u.o.position.z)
           u.bar.quaternion.copy(camera.quaternion)
         }
