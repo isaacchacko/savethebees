@@ -453,12 +453,16 @@ export default function WarGamesScene() {
       if (!v || v === "hold") look = Math.sin(t * 0.9 + u.id) * 0.7
       if (r.weapon) {
         const up = v === "shoot" || v === "strafe" || v === "keep range from" || u.fired < 0.4
+        // to aim, the rifle comes in to the middle of the chest: the right hand on its grip, the left under its barrel
         if (up) {
-          armR = -1.45
-          armL = -1.3
-          spreadL = -0.35
+          armR = -0.83
+          spreadR = -0.74
+          armL = -1.18
+          spreadL = 0.66
         }
         to(r.weapon.rotation, "x", up ? 0 : 0.7)
+        to(r.weapon.position, "x", up ? 0.02 : 0.18)
+        to(r.weapon.position, "y", up ? 0.93 : 0.95)
         const kick = Math.max(0, 1 - u.fired * 5)
         r.weapon.position.z = 0.12 - kick * 0.14
         r.weapon.rotation.x -= kick * 0.3
