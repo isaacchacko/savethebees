@@ -9,6 +9,7 @@
     "arena": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/arena.ts"
   },
   "dependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "^0.21.0",
     "@isaacchacko/graph": "^0.2.0",
     "@microfleet/ioredis-lock": "^6.0.1",
     "ioredis": "^5.11.1",

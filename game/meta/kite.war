@@ -1,0 +1,12 @@
+army "Kite"
+# ten marines that dance across the tanks' line of fire and shoot between shells
+program kite:
+  when incoming : strafe nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range : flank nearest enemy
+  when nearest enemy seen : approach nearest enemy
+  otherwise : advance
+units:
+  10 marine kite

@@ -1,0 +1,20 @@
+army "Rush"
+# six marines and two techs that close fast, call one target, and keep each other standing
+program rusher:
+  when incoming : strafe nearest enemy
+  when target of "kill" in range and target of "kill" exposed : shoot target of "kill"
+  when weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range : flank nearest enemy
+  when target of "kill" seen : approach target of "kill"
+  when nearest enemy seen : approach nearest enemy
+  otherwise : advance
+program caller:
+  when incoming : retreat from nearest enemy
+  when nearest enemy seen and not heard "kill" : shout "kill" weakest enemy
+  when dying ally : heal nearest dying ally
+  when hurt ally : heal weakest hurt ally
+  otherwise : follow nearest ally marine
+units:
+  6 marine rusher
+  2 tech caller

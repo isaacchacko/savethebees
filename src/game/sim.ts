@@ -1,0 +1,876 @@
+/**
+ * War Games, the real thing: two platoons on voxel ground in a Rapier physics
+ * world, each unit running its program one action at a time. Units walk and
+ * drive with a character controller over the marched surface; shots are rays
+ * cast step by step through the world, so they fly to where their target
+ * stood and hit whatever is in the way; shells crater the ground and
+ * engineers build it up. The same code runs headless in the arena and live on
+ * the War Games screen.
+ */
+import RAPIER from "@dimforge/rapier3d-deterministic-compat"
+import { type Action, type Army, type Cond, type Kind, type Target } from "./lang.ts"
+import { CHUNK, EARTH, EMPTY, FORT, Terrain, type ChunkMesh } from "./world.ts"
+import { Nav } from "./nav.ts"
+
+let ready: Promise<void> | undefined
+/** Rapier's WebAssembly has to load once before a match can start. */
+export const loadPhysics = () => (ready ??= RAPIER.init())
+
+interface Gun {
+  damage: number
+  reload: number
+  min: number
+  max: number
+  speed: number
+  steady: number
+  spread: number
+  splash?: number
+}
+
+interface Stats {
+  hp: number
+  speed: number
+  turn: number
+  aimTurn: number
+  /** a soldier is a capsule this wide; a tank a box this far from its middle to its side */
+  radius: number
+  height: number
+  vision: number
+  cone: number
+  /** cells of clearance its path needs on either side */
+  clearance: number
+  gun?: Gun
+}
+
+export const STATS: Record<Kind, Stats> = {
+  marine: {
+    hp: 100, speed: 2.2, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 18, cone: 1.75, clearance: 0,
+    gun: { damage: 14, reload: 2.4, min: 0, max: 13, speed: 30, steady: 0.5, spread: 0.03 },
+  },
+  tank: {
+    hp: 340, speed: 1.1, turn: 0.7, aimTurn: 0.8, radius: 1, height: 1.7, vision: 20, cone: 1.4, clearance: 2,
+    gun: { damage: 75, reload: 7, min: 3, max: 20, speed: 9, steady: 1, spread: 0.012, splash: 1.5 },
+  },
+  engineer: { hp: 90, speed: 1.8, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 14, cone: 1.4, clearance: 0 },
+  tech: { hp: 80, speed: 1.9, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 16, cone: 2.1, clearance: 0 },
+}
+
+/** Words the engine turns into numbers. */
+const HURT = 0.7
+const DYING = 0.3
+const HEAL_RATE = 16
+const REPAIR_RATE = 20
+const REACH = 1.6
+const SHOUT_REACH = 18
+const SHOUT_TIME = 1
+const HEARD_FOR = 6
+const FORTIFY_TIME = 0.6
+const SPLASH_DAMAGE = 30
+const CRATER = 1
+const NEAR = 3
+const ALONE = 6
+const CROWD = 10
+const WALL_REACH = 8
+/** how tall an engineer builds above the ground it stands on, in cells: enough to stop shots, sight and feet */
+const WALL_CELLS = 3
+const DECIDE_EVERY = 0.25
+export const STEP = 1 / 30
+export const LIMIT = 180
+
+/** Heights on a unit, above its feet. */
+const EYE = 1.35
+const CHEST = 0.9
+const TANK_EYE = 1.6
+const TANK_CHEST = 0.8
+const TANK_MUZZLE = 1.15
+
+export const FIELD = { x: 24, z: 14, cell: 0.5, bottom: -2, top: 6 }
+
+export interface Unit {
+  id: number
+  team: 0 | 1
+  kind: Kind
+  program: string
+  x: number
+  y: number
+  z: number
+  yaw: number
+  turret: number
+  hp: number
+  ammo: number
+  steady: number
+  act?: { key: string; action: Action; target?: number; t: number }
+  strafe: 1 | -1
+  strafeT: number
+  heard: Map<string, { target?: number; t: number }>
+  /** where it's going this step, and which way it faces as it goes */
+  want?: { dx: number; dz: number; face?: number }
+  fall: number
+  cover?: { x: number; z: number }
+  anchor?: { x: number; z: number; dx: number; dz: number }
+  route?: { gx: number; gz: number; points: { x: number; y: number; z: number }[]; version: number; t: number }
+  body: RAPIER.RigidBody
+  collider: RAPIER.Collider
+  shots: number
+  hits: number
+  dealt: number
+  healed: number
+  /** seconds since it fired, for the screen's muzzle flash and recoil */
+  fired: number
+}
+
+export interface Shot {
+  x: number
+  y: number
+  z: number
+  dx: number
+  dy: number
+  dz: number
+  gun: Gun
+  owner: number
+  team: 0 | 1
+  flown: number
+  at?: number
+  /** where it was, a step ago, for drawing its streak */
+  px: number
+  py: number
+  pz: number
+}
+
+/** Things that happened this step that the screen shows: blasts, heals, shouts, builds, kills. */
+export type Event =
+  | { kind: "blast"; x: number; y: number; z: number; big: boolean }
+  | { kind: "hit"; x: number; y: number; z: number; unit: number }
+  | { kind: "shout"; unit: number; topic: string }
+  | { kind: "build"; x: number; y: number; z: number }
+  | { kind: "death"; unit: number }
+
+export interface Result {
+  winner: 0 | 1 | "draw"
+  time: number
+  left: [number, number]
+  units: Unit[]
+  log: string[]
+}
+
+function random(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** The field, mirrored so neither side starts with better ground: hills along the edges, berms and a rock mid-field, low walls near each base. */
+export function layField(t: Terrain) {
+  const hill = (x: number, z: number) => {
+    const edge = Math.max(0, Math.abs(z) - 10) * 0.7 + Math.max(0, Math.abs(x) - 21) * 0.8
+    const roll = Math.sin(x * 0.35) * Math.cos(z * 0.3) * 0.6 + 0.6
+    return edge + (Math.abs(z) > 9 ? roll * 0.6 : 0)
+  }
+  const blocks: [number, number, number, number, number][] = [
+    // x0, x1, z0, z1, height
+    [-0.6, 0.6, -2.5, 2.5, 1.5],
+    [-7, -6, 3, 7, 1],
+    [-7, -6, -7, -3, 1],
+    [-13, -12, -1.5, 1.5, 1.5],
+    [-4, -2, -9, -8, 1],
+    [-4, -2, 8, 9, 1],
+  ]
+  const cover = (x: number, z: number) => {
+    let h = 0
+    for (const [x0, x1, z0, z1, top] of blocks) {
+      if (x > x0 && x < x1 && z > z0 && z < z1) h = Math.max(h, top)
+      if (-x > x0 && -x < x1 && -z > z0 && -z < z1) h = Math.max(h, top)
+    }
+    return h
+  }
+  t.fill((x, y, z) => (y < Math.max(hill(x, z), 0) || y < cover(x, z) ? EARTH : EMPTY))
+}
+
+export class Match {
+  units: Unit[] = []
+  shots: Shot[] = []
+  events: Event[] = []
+  time = 0
+  log: string[] = []
+  armies: [Army, Army]
+  rand: () => number
+  terrain: Terrain
+  nav: Nav
+  world: RAPIER.World
+  private ground: RAPIER.RigidBody
+  private chunks = new Map<string, RAPIER.Collider>()
+  private owners = new Map<number, Unit>()
+  private controllers = new Map<Kind, RAPIER.KinematicCharacterController>()
+  /** the latest marching of each chunk, for the screen to draw */
+  meshes = new Map<string, ChunkMesh>()
+  private decideIn = 0
+  over?: Result
+  /** what each side last saw of each enemy, and when: the fog of war's memory */
+  memory: [Map<number, { x: number; z: number; t: number }>, Map<number, { x: number; z: number; t: number }>] = [new Map(), new Map()]
+  /** sight and line of fire, worked out at most once a step for each pair */
+  private sightCache = new Map<number, boolean>()
+  private fireCache = new Map<number, "clear" | "cover" | "ally" | "other">()
+
+  constructor(a: Army, b: Army, seed: number) {
+    this.armies = [a, b]
+    this.rand = random(seed)
+    this.terrain = new Terrain(
+      { x: -FIELD.x, y: FIELD.bottom, z: -FIELD.z },
+      { x: FIELD.x * 2, y: FIELD.top - FIELD.bottom, z: FIELD.z * 2 },
+      FIELD.cell,
+    )
+    layField(this.terrain)
+    this.nav = new Nav(this.terrain)
+    this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
+    this.world.timestep = STEP
+    this.ground = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
+    this.rebuildGround()
+    // the field's edges: walls no one can see, shoot through or walk past
+    const tall = FIELD.top - FIELD.bottom + 10
+    for (const [x, z, hx, hz] of [
+      [FIELD.x + 0.5, 0, 0.5, FIELD.z + 1],
+      [-FIELD.x - 0.5, 0, 0.5, FIELD.z + 1],
+      [0, FIELD.z + 0.5, FIELD.x + 1, 0.5],
+      [0, -FIELD.z - 0.5, FIELD.x + 1, 0.5],
+    ])
+      this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, tall, hz).setTranslation(x, 0, z), this.ground)
+    for (const kind of ["marine", "tank", "engineer", "tech"] as Kind[]) {
+      const c = this.world.createCharacterController(0.02)
+      c.enableAutostep(0.55, 0.15, false)
+      c.setMaxSlopeClimbAngle((55 * Math.PI) / 180)
+      c.setMinSlopeSlideAngle((65 * Math.PI) / 180)
+      c.enableSnapToGround(0.3)
+      c.setApplyImpulsesToDynamicBodies(false)
+      this.controllers.set(kind, c)
+    }
+    ;[a, b].forEach((army, team) => this.deploy(army, team as 0 | 1))
+    this.world.step()
+  }
+
+  /** Remarch the chunks that changed and swap in their new colliders. */
+  private rebuildGround() {
+    for (const m of this.terrain.takeDirty()) {
+      const key = `${m.ci},${m.ck}`
+      const old = this.chunks.get(key)
+      if (old) this.world.removeCollider(old, false)
+      this.meshes.set(key, m)
+      if (!m.positions.length) {
+        this.chunks.delete(key)
+        continue
+      }
+      const indices = new Uint32Array(m.positions.length / 3).map((_, i) => i)
+      this.chunks.set(key, this.world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, indices), this.ground))
+    }
+  }
+
+  private deploy(army: Army, team: 0 | 1) {
+    const side = team === 0 ? -1 : 1
+    const front = army.units.filter((u) => u.kind !== "tank")
+    const back = army.units.filter((u) => u.kind === "tank")
+    const lay = (list: typeof army.units, x: number) =>
+      list.forEach((u, i) => {
+        const z = list.length === 1 ? 0 : -7 + (14 * i) / (list.length - 1)
+        const px = side * (x + (this.rand() - 0.5))
+        const pz = side * (z + (this.rand() - 0.5) * 2)
+        this.spawn(team, u.kind, u.program, px, pz)
+      })
+    lay(front, 19)
+    lay(back, 21)
+  }
+
+  private spawn(team: 0 | 1, kind: Kind, program: string, x: number, z: number) {
+    const s = STATS[kind]
+    const y = this.terrain.surface(x, z)
+    const tank = kind === "tank"
+    const centre = tank ? 0.6 : s.height / 2
+    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + centre + 0.05, z))
+    const desc = tank ? RAPIER.ColliderDesc.cuboid(1, 0.55, 1.4) : RAPIER.ColliderDesc.capsule(s.height / 2 - s.radius, s.radius)
+    const collider = this.world.createCollider(desc, body)
+    const u: Unit = {
+      id: this.units.length, team, kind, program, x, y, z, yaw: team === 0 ? Math.PI / 2 : -Math.PI / 2, turret: 0,
+      hp: s.hp, ammo: 0.3 + this.rand() * 0.5, steady: 0, strafe: this.rand() < 0.5 ? 1 : -1, strafeT: 0, heard: new Map(),
+      fall: 0, body, collider, shots: 0, hits: 0, dealt: 0, healed: 0, fired: 99,
+    }
+    this.units.push(u)
+    this.owners.set(collider.handle, u)
+  }
+
+  // ---------- seeing and shooting, by rays through the world ----------
+
+  alive = (u: Unit) => u.hp > 0
+  dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+
+  private eye(u: Unit) {
+    return { x: u.x, y: u.y + (u.kind === "tank" ? TANK_EYE : EYE), z: u.z }
+  }
+  chest(u: Unit) {
+    return { x: u.x, y: u.y + (u.kind === "tank" ? TANK_CHEST : CHEST), z: u.z }
+  }
+  private head(u: Unit) {
+    return { x: u.x, y: u.y + STATS[u.kind].height - 0.15, z: u.z }
+  }
+  muzzle(u: Unit) {
+    const yaw = u.kind === "tank" ? u.yaw + u.turret : u.yaw
+    const out = u.kind === "tank" ? 2.4 : 0.6
+    return { x: u.x + Math.sin(yaw) * out, y: u.y + (u.kind === "tank" ? TANK_MUZZLE : CHEST), z: u.z + Math.cos(yaw) * out }
+  }
+
+  /** What a ray from a point toward another first hits before reaching it: nothing, the ground, or a unit. */
+  private probe(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, skip?: Unit) {
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const dz = to.z - from.z
+    const len = Math.hypot(dx, dy, dz)
+    if (len < 1e-6) return { what: "nothing" as const }
+    const ray = new RAPIER.Ray(from, { x: dx / len, y: dy / len, z: dz / len })
+    const hit = this.world.castRay(ray, len, true, undefined, undefined, skip?.collider, undefined, (c) => {
+      const o = this.owners.get(c.handle)
+      return !o || this.alive(o)
+    })
+    if (!hit) return { what: "nothing" as const }
+    const unit = this.owners.get(hit.collider.handle)
+    const at = { x: from.x + (dx / len) * hit.timeOfImpact, y: from.y + (dy / len) * hit.timeOfImpact, z: from.z + (dz / len) * hit.timeOfImpact }
+    return unit ? { what: "unit" as const, unit, at } : { what: "ground" as const, at }
+  }
+
+  sees(u: Unit, o: Unit) {
+    const key = u.id * 1024 + o.id
+    let seen = this.sightCache.get(key)
+    if (seen === undefined) {
+      seen = this.look(u, o)
+      this.sightCache.set(key, seen)
+      if (seen) this.memory[u.team].set(o.id, { x: o.x, z: o.z, t: this.time })
+    }
+    return seen
+  }
+
+  private look(u: Unit, o: Unit) {
+    const d = this.dist(u, o)
+    if (d > STATS[u.kind].vision) return false
+    const facing = u.kind === "tank" ? u.yaw + u.turret : u.yaw
+    if (d > NEAR && Math.abs(wrap(Math.atan2(o.x - u.x, o.z - u.z) - facing)) > STATS[u.kind].cone) return false
+    // its head, or failing that its chest, in plain view
+    for (const point of [this.head(o), this.chest(o)]) {
+      const p = this.probe(this.eye(u), point, u)
+      if (p.what === "nothing" || (p.what === "unit" && p.unit === o)) return true
+      if (p.what === "unit" && p.unit.kind !== "tank") return true
+    }
+    return false
+  }
+
+  /** What a shot from u at o would meet first: o itself, the ground, an ally of u's, or someone else. */
+  lineOfFire(u: Unit, o: Unit): "clear" | "cover" | "ally" | "other" {
+    const key = u.id * 1024 + o.id
+    const known = this.fireCache.get(key)
+    if (known) return known
+    const line = this.traceFire(u, o)
+    this.fireCache.set(key, line)
+    return line
+  }
+
+  private traceFire(u: Unit, o: Unit): "clear" | "cover" | "ally" | "other" {
+    const p = this.probe(this.muzzle(u), this.chest(o), u)
+    if (p.what === "nothing" || (p.what === "unit" && p.unit === o)) return "clear"
+    if (p.what === "ground") return "cover"
+    return p.unit.team === u.team ? "ally" : "other"
+  }
+
+  // ---------- reading a program ----------
+
+  resolve(u: Unit, t: Target | undefined): Unit | undefined {
+    if (!t || t.side === "me") return u
+    if (t.side === "heard") {
+      const h = u.heard.get(t.topic!)
+      const o = h && this.time - h.t <= HEARD_FOR && h.target !== undefined ? this.units[h.target] : undefined
+      return o && this.alive(o) ? o : undefined
+    }
+    let pool = this.units.filter((o) => o !== u && this.alive(o) && (t.side === "ally" ? o.team === u.team : o.team !== u.team))
+    if (t.kind) pool = pool.filter((o) => o.kind === t.kind)
+    if (t.health === "hurt") pool = pool.filter((o) => o.hp / STATS[o.kind].hp < HURT)
+    if (t.health === "dying") pool = pool.filter((o) => o.hp / STATS[o.kind].hp < DYING)
+    if (t.side === "enemy") pool = pool.filter((o) => this.sees(u, o))
+    if (!pool.length) return undefined
+    const score = (o: Unit) =>
+      t.pick === "nearest" ? this.dist(u, o) : t.pick === "farthest" ? -this.dist(u, o) : t.pick === "weakest" ? o.hp : -o.hp
+    return pool.reduce((best, o) => (score(o) < score(best) ? o : best))
+  }
+
+  aboutToFire(o: Unit) {
+    const g = STATS[o.kind].gun
+    return !!g && o.act?.action.verb === "shoot" && o.ammo >= 1 && o.steady >= g.steady * 0.4
+  }
+
+  test(u: Unit, c: Cond): boolean {
+    if ("not" in c) return !this.test(u, c.not)
+    const share = (o: Unit) => o.hp / STATS[o.kind].hp
+    if ("heard" in c) {
+      const h = u.heard.get(c.heard)
+      return !!h && this.time - h.t <= HEARD_FOR
+    }
+    if ("self" in c) {
+      const gun = STATS[u.kind].gun
+      switch (c.self) {
+        case "dying": return share(u) < DYING
+        case "hurt": return share(u) < HURT
+        case "fresh": return share(u) >= HURT
+        case "reloading": return !!gun && u.ammo < 1
+        case "ready": return !!gun && u.ammo >= 1
+        case "incoming": return this.shots.some((p) => p.at === u.id)
+        case "alone": return !this.units.some((o) => o !== u && this.alive(o) && o.team === u.team && this.dist(u, o) < ALONE)
+        case "outnumbered":
+        case "outnumbering": {
+          const foes = this.units.filter((o) => this.alive(o) && o.team !== u.team && this.sees(u, o)).length
+          const friends = this.units.filter((o) => this.alive(o) && o.team === u.team && this.dist(u, o) < CROWD).length
+          return c.self === "outnumbered" ? foes > friends : friends > foes && foes > 0
+        }
+      }
+    }
+    const o = this.resolve(u, c.target)
+    if (!o) return false
+    const gun = STATS[u.kind].gun
+    const d = this.dist(u, o)
+    switch (c.is) {
+      case "seen": return true
+      case "in sight": return o === u || this.sees(u, o)
+      case "hidden": return !this.sees(u, o)
+      case "in range": return !!gun && d >= gun.min && d <= gun.max
+      case "too close": return !!gun && d < gun.min + STATS[o.kind].radius
+      case "out of range": return !!gun && d > gun.max
+      case "reloading": return !!STATS[o.kind].gun && o.ammo < 1
+      case "ready": return !!STATS[o.kind].gun && o.ammo >= 1
+      case "about to fire": return this.aboutToFire(o)
+      case "aiming at me": return o.act?.action.verb === "shoot" && o.act.target === u.id
+      case "dying": return share(o) < DYING
+      case "hurt": return share(o) < HURT
+      case "fresh": return share(o) >= HURT
+      case "exposed": return this.lineOfFire(u, o) === "clear"
+      case "covered": return this.lineOfFire(u, o) === "cover"
+    }
+  }
+
+  private decide(u: Unit) {
+    for (const r of this.armies[u.team].programs[u.program]) {
+      if (!r.when.every((c) => this.test(u, c))) continue
+      const o = r.then.target ? this.resolve(u, r.then.target) : undefined
+      // an action aimed at nobody can't run, nor one this kind of unit can't do: on to the next rule
+      if (r.then.target && !o) continue
+      const v = r.then.verb
+      if ((v === "shoot" || v === "breach") && !STATS[u.kind].gun) continue
+      if (v === "breach" && u.kind !== "tank") continue
+      if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank")) continue
+      if (v === "repair" && (u.kind !== "engineer" || o?.kind !== "tank")) continue
+      if (v === "shout" && u.kind !== "tech") continue
+      if ((v === "fortify between me and" || v === "wall off") && u.kind !== "engineer") continue
+      const key = `${r.line}:${o?.id ?? ""}`
+      if (u.act?.key !== key) {
+        if (u.act?.target !== o?.id || u.act?.action.verb !== v) u.steady = 0
+        u.act = { key, action: r.then, target: o?.id, t: 0 }
+        u.cover = undefined
+        u.anchor = undefined
+      }
+      return
+    }
+    u.act = undefined
+  }
+
+  // ---------- moving ----------
+
+  private turnTo(u: Unit, yaw: number, dt: number, turret = false) {
+    const s = STATS[u.kind]
+    if (turret) {
+      const diff = wrap(yaw - u.yaw - u.turret)
+      u.turret += Math.sign(diff) * Math.min(Math.abs(diff), s.aimTurn * dt)
+      return Math.abs(diff) < 0.03
+    }
+    const diff = wrap(yaw - u.yaw)
+    u.yaw += Math.sign(diff) * Math.min(Math.abs(diff), s.turn * dt)
+    return Math.abs(diff) < 0.03
+  }
+
+  /** Head along (dx, dz) this step, facing `face` if given. The physics does the moving. */
+  private go(u: Unit, dx: number, dz: number, face?: number) {
+    const len = Math.hypot(dx, dz)
+    if (len < 1e-6) return
+    u.want = { dx: dx / len, dz: dz / len, face }
+  }
+
+  /** Go to a point along a path round walls and pits, worked out again as the goal or the ground changes. */
+  private travel(u: Unit, gx: number, gz: number, face?: number) {
+    const r = u.route
+    if (!r || Math.hypot(r.gx - gx, r.gz - gz) > 1.5 || r.version !== this.terrain.version || this.time - r.t > 2) {
+      u.route = { gx, gz, points: this.nav.path(u, { x: gx, z: gz }, STATS[u.kind].clearance), version: this.terrain.version, t: this.time }
+    }
+    const pts = u.route!.points
+    while (pts.length > 1 && this.dist(u, pts[0]) < 0.45) pts.shift()
+    const next = pts.length && this.dist(u, pts[0]) > 0.2 ? pts[0] : { x: gx, z: gz }
+    this.go(u, next.x - u.x, next.z - u.z, face)
+  }
+
+  /** Move every unit that wants to, through the character controller, so slopes, steps, walls and other units are all respected. */
+  private move(dt: number) {
+    for (const u of this.units) {
+      if (!this.alive(u)) continue
+      const s = STATS[u.kind]
+      let vx = 0
+      let vz = 0
+      if (u.want) {
+        const heading = Math.atan2(u.want.dx, u.want.dz)
+        const onIt = this.turnTo(u, u.want.face ?? heading, dt)
+        // a tank swings round to its way before it drives it, unless it's crabbing to the side while facing something
+        const go = u.kind !== "tank" || u.want.face !== undefined || onIt || Math.abs(wrap(heading - u.yaw)) < 0.3
+        if (go) {
+          vx = u.want.dx * s.speed
+          vz = u.want.dz * s.speed
+        }
+      }
+      u.fall = Math.max(-20, u.fall - 9.81 * dt)
+      const c = this.controllers.get(u.kind)!
+      c.computeColliderMovement(u.collider, { x: vx * dt, y: u.fall * dt, z: vz * dt }, undefined, undefined, (other) => {
+        const o = this.owners.get(other.handle)
+        return !o || this.alive(o)
+      })
+      const m = c.computedMovement()
+      if (c.computedGrounded()) u.fall = 0
+      const p = u.body.translation()
+      u.body.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z })
+      if (u.kind === "tank") {
+        const half = u.yaw / 2
+        u.body.setNextKinematicRotation({ x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) })
+      }
+      u.want = undefined
+    }
+  }
+
+  // ---------- doing ----------
+
+  /** A spot out of `o`'s sight behind ground at least head high, within reach. */
+  private coverFrom(u: Unit, o: Unit) {
+    const t = this.terrain
+    let best: { x: number; z: number } | undefined
+    let near = Infinity
+    const [ui, , uk] = t.cellOf(u.x, 0, u.z)
+    const reach = Math.ceil(12 / t.cell)
+    const ground = this.nav.top(Math.max(0, Math.min(t.nx - 1, ui)), Math.max(0, Math.min(t.nz - 1, uk)))
+    for (let k = uk - reach; k <= uk + reach; k++)
+      for (let i = ui - reach; i <= ui + reach; i++) {
+        if (i < 0 || k < 0 || i >= t.nx || k >= t.nz) continue
+        if (this.nav.top(i, k) - ground < 3) continue
+        const c = t.centerOf(i, 0, k)
+        const d = this.dist(u, c)
+        if (d >= near) continue
+        const away = Math.hypot(c.x - o.x, c.z - o.z)
+        const spot = { x: c.x + ((c.x - o.x) / away) * 0.9, z: c.z + ((c.z - o.z) / away) * 0.9 }
+        const [si, , sk] = t.cellOf(spot.x, 0, spot.z)
+        if (si < 0 || sk < 0 || si >= t.nx || sk >= t.nz || !this.nav.canStand(si, sk, STATS[u.kind].clearance)) continue
+        const sy = t.surface(spot.x, spot.z)
+        if (this.probe(this.eye(o), { x: spot.x, y: sy + STATS[u.kind].height - 0.15, z: spot.z }, o).what !== "ground") continue
+        near = d
+        best = spot
+      }
+    return best
+  }
+
+  /** Raise the column at a point by one cell, up to a wall's height over the ground it stands on. */
+  private build(x: number, z: number, floor: number) {
+    const t = this.terrain
+    const [i, , k] = t.cellOf(x, 0, z)
+    if (i < 0 || k < 0 || i >= t.nx || k >= t.nz) return false
+    if (this.units.some((v) => this.alive(v) && this.dist(v, { x, z }) < STATS[v.kind].radius + t.cell)) return false
+    const top = t.top(i, k)
+    if (top - floor >= WALL_CELLS) return false
+    if (!t.set(i, top + 1, k, FORT)) return false
+    const c = t.centerOf(i, top + 1, k)
+    this.events.push({ kind: "build", x: c.x, y: c.y, z: c.z })
+    return true
+  }
+
+  private act(u: Unit, dt: number) {
+    const s = STATS[u.kind]
+    if (s.gun) u.ammo = Math.min(1, u.ammo + dt / s.gun.reload)
+    u.fired += dt
+    const a = u.act
+    if (!a) return
+    a.t += dt
+    const o = a.target !== undefined ? this.units[a.target] : undefined
+    if (o && !this.alive(o)) return
+    const toward = o ? { dx: o.x - u.x, dz: o.z - u.z, d: this.dist(u, o) } : { dx: 0, dz: 0, d: 0 }
+    const facing = o ? Math.atan2(toward.dx, toward.dz) : u.yaw
+    const range = s.gun ? s.gun.max : REACH
+    const flip = () => {
+      u.strafe = u.strafe === 1 ? -1 : 1
+      u.strafeT = 0
+    }
+    switch (a.action.verb) {
+      case "approach":
+        if (toward.d > range * 0.85) this.travel(u, o!.x, o!.z)
+        return
+      case "follow":
+        if (toward.d > 2) this.travel(u, o!.x, o!.z)
+        return
+      case "retreat from":
+        this.go(u, -toward.dx, -toward.dz)
+        return
+      case "strafe":
+        u.strafeT += dt
+        this.go(u, -toward.dz * u.strafe, toward.dx * u.strafe, facing)
+        if (u.strafeT > 1.6) flip()
+        return
+      case "keep range from":
+        u.strafeT += dt
+        if (toward.d < range * 0.7) this.go(u, -toward.dx, -toward.dz, facing)
+        else if (toward.d > range * 0.92) this.travel(u, o!.x, o!.z)
+        else {
+          this.go(u, -toward.dz * u.strafe, toward.dx * u.strafe, facing)
+          if (u.strafeT > 1.6) flip()
+        }
+        return
+      case "flank": {
+        const side = o!.yaw + (Math.PI / 2) * u.strafe
+        const spot = { x: o!.x + Math.sin(side) * range * 0.7, z: o!.z + Math.cos(side) * range * 0.7 }
+        if (this.dist(u, spot) > 0.6) this.travel(u, spot.x, spot.z)
+        else this.turnTo(u, facing, dt)
+        return
+      }
+      case "take cover from":
+        u.cover ??= this.coverFrom(u, o!) ?? { x: u.x - toward.dx * 0.5, z: u.z - toward.dz * 0.5 }
+        if (this.dist(u, u.cover) > 0.25) this.travel(u, u.cover.x, u.cover.z)
+        else this.turnTo(u, facing, dt)
+        return
+      case "hold":
+        return
+      case "advance":
+      case "fall back": {
+        const home = u.team === 0 ? -1 : 1
+        if (a.action.verb === "advance") {
+          // toward the nearest place an enemy was last seen; with no sign of one, toward their end of the field
+          let goal: { x: number; z: number } | undefined
+          for (const [id, seen] of this.memory[u.team]) {
+            if (!this.alive(this.units[id])) continue
+            if (!goal || this.dist(u, seen) < this.dist(u, goal)) goal = seen
+          }
+          // somewhere it has already reached and found empty is forgotten
+          if (goal && this.dist(u, goal) < 2) {
+            for (const [id, seen] of this.memory[u.team]) if (seen === goal) this.memory[u.team].delete(id)
+            goal = undefined
+          }
+          goal ??= { x: -home * (FIELD.x - 4), z: u.z }
+          this.travel(u, goal.x, goal.z)
+        } else this.travel(u, home * (FIELD.x - 4), u.z)
+        return
+      }
+      case "shoot": {
+        const g = s.gun!
+        const on = u.kind === "tank" ? this.turnTo(u, facing, dt, true) : this.turnTo(u, facing, dt)
+        u.steady = on ? u.steady + dt : 0
+        // hold fire while cover or an ally is in the way: the gun stays ready for when it clears
+        if (u.steady >= g.steady && u.ammo >= 1 && toward.d >= g.min && toward.d <= g.max && this.sees(u, o!)) {
+          const line = this.lineOfFire(u, o!)
+          if (line === "clear" || line === "other") this.fire(u, this.chest(o!), o!.id)
+        }
+        return
+      }
+      case "breach": {
+        // shell the first ground on the line to the target, to open a way through
+        const g = s.gun!
+        const p = this.probe(this.muzzle(u), this.chest(o!), u)
+        if (p.what !== "ground" || this.dist(u, p.at) < g.min) return
+        u.steady = this.turnTo(u, Math.atan2(p.at.x - u.x, p.at.z - u.z), dt, true) ? u.steady + dt : 0
+        if (u.steady >= g.steady && u.ammo >= 1) this.fire(u, p.at)
+        return
+      }
+      case "repair":
+      case "heal": {
+        if (toward.d > REACH + STATS[o!.kind].radius) return void this.travel(u, o!.x, o!.z)
+        this.turnTo(u, facing, dt)
+        const before = o!.hp
+        o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + (a.action.verb === "repair" ? REPAIR_RATE : HEAL_RATE) * dt)
+        u.healed += o!.hp - before
+        return
+      }
+      case "shout":
+        if (a.t >= SHOUT_TIME) {
+          for (const l of this.units) if (this.alive(l) && this.dist(u, l) <= SHOUT_REACH) l.heard.set(a.action.topic!, { target: o?.id, t: this.time })
+          this.events.push({ kind: "shout", unit: u.id, topic: a.action.topic! })
+          a.t = 0
+        }
+        return
+      case "fortify between me and": {
+        this.turnTo(u, facing, dt)
+        if (a.t < FORTIFY_TIME) return
+        a.t = 0
+        const floor = this.terrain.cellOf(u.x, u.y + 0.05, u.z)[1] - 1
+        this.build(u.x + (toward.dx / toward.d) * 1.1, u.z + (toward.dz / toward.d) * 1.1, floor)
+        return
+      }
+      case "wall off": {
+        // a line across the way the target would come, built out from its middle, a cell at a time
+        if (!u.anchor) {
+          const d = toward.d || 1
+          u.anchor = { x: u.x + (toward.dx / d) * 1.5, z: u.z + (toward.dz / d) * 1.5, dx: toward.dx / d, dz: toward.dz / d }
+        }
+        const w = u.anchor
+        const t = this.terrain
+        const floor = this.nav.top(...([t.cellOf(w.x, 0, w.z)[0], t.cellOf(w.x, 0, w.z)[2]].map((v, n) => Math.max(0, Math.min((n ? t.nz : t.nx) - 1, v))) as [number, number]))
+        let cell: { x: number; z: number } | undefined
+        for (let n = 0; n <= (WALL_REACH / t.cell) * 2 && !cell; n++) {
+          const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * t.cell
+          const p = { x: w.x - w.dz * off, z: w.z + w.dx * off }
+          const [i, , k] = t.cellOf(p.x, 0, p.z)
+          if (i < 0 || k < 0 || i >= t.nx || k >= t.nz || t.top(i, k) - floor >= WALL_CELLS) continue
+          if (this.units.some((v) => this.alive(v) && this.dist(v, p) < STATS[v.kind].radius + t.cell)) continue
+          cell = p
+        }
+        if (!cell) return
+        const stand = { x: cell.x - w.dx * 0.9, z: cell.z - w.dz * 0.9 }
+        if (this.dist(u, stand) > 0.5) return void this.travel(u, stand.x, stand.z)
+        this.turnTo(u, Math.atan2(cell.x - u.x, cell.z - u.z), dt)
+        if (a.t < FORTIFY_TIME) return
+        a.t = 0
+        this.build(cell.x, cell.z, floor)
+        return
+      }
+    }
+  }
+
+  /** The gun goes off at a point, with a little wander. */
+  private fire(u: Unit, at: { x: number; y: number; z: number }, target?: number) {
+    const g = STATS[u.kind].gun!
+    u.ammo = 0
+    u.steady = 0
+    u.shots++
+    u.fired = 0
+    const from = this.muzzle(u)
+    const yaw = Math.atan2(at.x - from.x, at.z - from.z) + (this.rand() - 0.5) * 2 * g.spread
+    const flat = Math.hypot(at.x - from.x, at.z - from.z)
+    const pitch = Math.atan2(at.y - from.y, flat) + (this.rand() - 0.5) * g.spread
+    this.shots.push({
+      x: from.x, y: from.y, z: from.z, px: from.x, py: from.y, pz: from.z,
+      dx: Math.sin(yaw) * Math.cos(pitch), dy: Math.sin(pitch), dz: Math.cos(yaw) * Math.cos(pitch),
+      gun: g, owner: u.id, team: u.team, flown: 0, at: target,
+    })
+  }
+
+  /** Every shot flies on by a ray as long as its step, and lands on the first thing that ray meets. */
+  private fly(dt: number) {
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const p = this.shots[i]
+      const len = p.gun.speed * dt
+      p.px = p.x
+      p.py = p.y
+      p.pz = p.z
+      const owner = this.units[p.owner]
+      const ray = new RAPIER.Ray({ x: p.x, y: p.y, z: p.z }, { x: p.dx, y: p.dy, z: p.dz })
+      const hit = this.world.castRay(ray, len, true, undefined, undefined, owner.collider, undefined, (c) => {
+        const o = this.owners.get(c.handle)
+        return !o || this.alive(o)
+      })
+      if (hit) {
+        const at = { x: p.x + p.dx * hit.timeOfImpact, y: p.y + p.dy * hit.timeOfImpact, z: p.z + p.dz * hit.timeOfImpact }
+        this.land(p, at, this.owners.get(hit.collider.handle))
+        this.shots.splice(i, 1)
+        continue
+      }
+      p.x += p.dx * len
+      p.y += p.dy * len
+      p.z += p.dz * len
+      p.flown += len
+      if (p.flown > p.gun.max * 1.5 || Math.abs(p.x) > FIELD.x + 2 || Math.abs(p.z) > FIELD.z + 2) this.shots.splice(i, 1)
+    }
+  }
+
+  private land(p: Shot, at: { x: number; y: number; z: number }, hit?: Unit) {
+    const owner = this.units[p.owner]
+    const hurt = (o: Unit, amount: number) => {
+      if (!this.alive(o)) return
+      o.hp -= amount
+      owner.dealt += amount
+      if (o.hp <= 0) {
+        this.events.push({ kind: "death", unit: o.id })
+        this.log.push(`${this.time.toFixed(1)}s ${this.name(owner)} killed ${this.name(o)}${o.team === owner.team ? " (friendly fire)" : ""}`)
+      }
+    }
+    if (hit) {
+      owner.hits++
+      hurt(hit, p.gun.damage)
+      this.events.push({ kind: "hit", ...at, unit: hit.id })
+    }
+    if (p.gun.splash) {
+      for (const o of this.units) {
+        if (o === hit) continue
+        const c = this.chest(o)
+        if (Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z) < p.gun.splash + STATS[o.kind].radius) hurt(o, SPLASH_DAMAGE)
+      }
+      // a crater: ground and walls within reach are blasted away, all but the bedrock
+      this.terrain.sphere(at.x, at.y, at.z, CRATER, (old, j) => (j === 0 ? old : EMPTY))
+      this.events.push({ kind: "blast", ...at, big: true })
+    } else if (!hit) this.events.push({ kind: "blast", ...at, big: false })
+  }
+
+  name(u: Unit) {
+    return `${u.team === 0 ? "blue" : "red"} ${u.kind}#${u.id}`
+  }
+
+  side(team: 0 | 1) {
+    const all = this.units.filter((u) => u.team === team)
+    const start = all.reduce((s, u) => s + STATS[u.kind].hp, 0)
+    return all.reduce((s, u) => s + Math.max(0, u.hp), 0) / start
+  }
+
+  /** One step of the match: decide (four times a second), act, move, fly, and rebuild what the blasts and builders changed. */
+  step() {
+    if (this.over) return
+    this.events = []
+    this.sightCache.clear()
+    this.fireCache.clear()
+    if (this.decideIn <= 0) {
+      for (const u of this.units) if (this.alive(u)) this.decide(u)
+      this.decideIn = DECIDE_EVERY
+    }
+    for (const u of this.units) if (this.alive(u)) this.act(u, STEP)
+    this.move(STEP)
+    this.world.step()
+    for (const u of this.units) {
+      const p = u.body.translation()
+      const centre = u.kind === "tank" ? 0.6 : STATS[u.kind].height / 2
+      u.x = p.x
+      u.y = p.y - centre
+      u.z = p.z
+      // anything that somehow falls out of the world is lost
+      if (this.alive(u) && u.y < FIELD.bottom - 4) {
+        u.hp = 0
+        this.events.push({ kind: "death", unit: u.id })
+        this.log.push(`${this.time.toFixed(1)}s ${this.name(u)} fell out of the world`)
+      }
+      // the dead are out of the way
+      if (!this.alive(u) && u.collider.isEnabled()) u.collider.setEnabled(false)
+    }
+    this.fly(STEP)
+    if (this.terrain.dirty.size) this.rebuildGround()
+    this.time += STEP
+    this.decideIn -= STEP
+    const up = [0, 1].map((t) => this.units.some((u) => u.team === t && this.alive(u)))
+    if (!up[0] || !up[1] || this.time >= LIMIT) {
+      const left: [number, number] = [this.side(0), this.side(1)]
+      const winner = left[0] === 0 && left[1] > 0 ? 1 : left[1] === 0 && left[0] > 0 ? 0 : Math.abs(left[0] - left[1]) < 0.05 ? "draw" : left[0] > left[1] ? 0 : 1
+      this.over = { winner, time: this.time, left, units: this.units, log: this.log }
+    }
+  }
+
+  run(): Result {
+    while (!this.over) this.step()
+    return this.over
+  }
+
+  free() {
+    this.world.free()
+  }
+}
+
+export { CHUNK, EARTH, EMPTY, FORT }

@@ -40,11 +40,11 @@ interface Stats {
 export const STATS: Record<Kind, Stats> = {
   marine: {
     hp: 100, speed: 2, turn: 6, aimTurn: 6, radius: 0.35, height: 1.5, vision: 16, cone: 1.75,
-    gun: { damage: 14, reload: 2.4, min: 0, max: 12, speed: 14, steady: 0.5, spread: 0.035 },
+    gun: { damage: 14, reload: 2.4, min: 0, max: 12, speed: 30, steady: 0.5, spread: 0.035 },
   },
   tank: {
     hp: 340, speed: 0.9, turn: 0.6, aimTurn: 0.7, radius: 1.3, height: 1.7, vision: 18, cone: 1.4,
-    gun: { damage: 75, reload: 7, min: 3, max: 18, speed: 7, steady: 1, spread: 0.012, splash: 1, crater: 2 },
+    gun: { damage: 75, reload: 7, min: 3, max: 18, speed: 9, steady: 1, spread: 0.012, splash: 1.5, crater: 2 },
   },
   engineer: { hp: 90, speed: 1.6, turn: 6, aimTurn: 6, radius: 0.35, height: 1.5, vision: 12, cone: 1.4 },
   tech: { hp: 80, speed: 1.7, turn: 6, aimTurn: 6, radius: 0.35, height: 1.5, vision: 14, cone: 2.1 },
@@ -55,7 +55,7 @@ const HURT = 0.7
 const DYING = 0.3
 const HEAL_RATE = 16
 /** what a shell's blast does to everyone near where it lands, besides the one it hits */
-const SPLASH_DAMAGE = 25
+const SPLASH_DAMAGE = 30
 const HEAL_REACH = 1.5
 const SHOUT_REACH = 16
 const SHOUT_TIME = 1
@@ -75,6 +75,11 @@ const HALF_Z = 12
 const NX = (HALF_X * 2) / CELL
 const NZ = (HALF_Z * 2) / CELL
 const MAX_LEVEL = 4
+/** a crater's floor: one step down is rough ground that slows a walker, two is a pit nothing crosses */
+const MIN_LEVEL = -2
+/** how many cells of clearance a unit needs around it to pass: a tank needs a wide gap, a soldier one cell */
+const CLEARANCE: Record<Kind, number> = { marine: 0, engineer: 0, tech: 0, tank: 2 }
+const WALL_REACH = 8
 
 export interface Unit {
   id: number
@@ -95,6 +100,10 @@ export interface Unit {
   strafeT: number
   heard: Map<string, { target?: number; t: number }>
   cover?: { x: number; z: number }
+  /** where a `wall off` line runs: its middle, and the way it faces */
+  anchor?: { x: number; z: number; dx: number; dz: number }
+  /** the path it's walking, cell by cell, and what it was for */
+  route?: { gx: number; gz: number; cells: number[]; version: number; t: number }
   shots: number
   hits: number
   dealt: number
@@ -141,7 +150,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 export class Match {
   units: Unit[] = []
   shots: Shot[] = []
-  cells = new Uint8Array(NX * NZ)
+  cells = new Int8Array(NX * NZ)
+  /** bumped whenever the ground changes, so paths across it get worked out again */
+  version = 0
   time = 0
   log: string[] = []
   armies: [Army, Army]
@@ -174,10 +185,111 @@ export class Match {
   private raise(x: number, z: number, by: number) {
     const c = this.cellIndex(x, z)
     if (c < 0) return false
-    const next = Math.max(0, Math.min(MAX_LEVEL, this.cells[c] + by))
+    const next = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, this.cells[c] + by))
     const changed = next !== this.cells[c]
     this.cells[c] = next
+    if (changed) this.version++
     return changed
+  }
+
+  /** A shell's crater: it knocks two steps off cover, or digs one step into open ground. */
+  private dig(x: number, z: number) {
+    const c = this.cellIndex(x, z)
+    if (c < 0) return
+    const level = this.cells[c]
+    this.raise(x, z, level > 0 ? -Math.min(2, level) : -1)
+  }
+
+  /** True if a cell stops a walker: cover of half a unit and up, or a pit. */
+  private wallCell(c: number) {
+    return c < 0 || this.cells[c] >= 1 || this.cells[c] <= MIN_LEVEL
+  }
+
+  /** True if a unit of this kind can stand on cell c: free of walls and pits for as far round it as it's wide. */
+  private passable(c: number, kind: Kind) {
+    const r = CLEARANCE[kind]
+    const i0 = c % NX
+    const k0 = Math.floor(c / NX)
+    for (let k = k0 - r; k <= k0 + r; k++)
+      for (let i = i0 - r; i <= i0 + r; i++) {
+        if (i < 0 || k < 0 || i >= NX || k >= NZ) return false
+        if (this.wallCell(k * NX + i)) return false
+      }
+    return true
+  }
+
+  private centerOf(c: number) {
+    return { x: -HALF_X + ((c % NX) + 0.5) * CELL, z: -HALF_Z + (Math.floor(c / NX) + 0.5) * CELL }
+  }
+
+  /** The cells from u to a goal, round walls and pits, by A*; rough ground costs double. Undefined if there's no way. */
+  private findPath(u: Unit, gx: number, gz: number): number[] | undefined {
+    const start = this.cellIndex(u.x, u.z)
+    let goal = this.cellIndex(gx, gz)
+    if (start < 0 || goal < 0) return undefined
+    const open: number[] = [start]
+    const cost = new Map<number, number>([[start, 0]])
+    const from = new Map<number, number>()
+    const guess = (c: number) => {
+      const a = this.centerOf(c)
+      const b = this.centerOf(goal)
+      const dx = Math.abs(a.x - b.x)
+      const dz = Math.abs(a.z - b.z)
+      return Math.max(dx, dz) + 0.414 * Math.min(dx, dz)
+    }
+    // a goal no one can stand on, like a unit's own cell beside a wall: settle for the nearest cell reached
+    let best = start
+    let bestGuess = guess(start)
+    for (let expanded = 0; open.length && expanded < 6000; expanded++) {
+      let at = 0
+      for (let i = 1; i < open.length; i++) if (cost.get(open[i])! + guess(open[i]) < cost.get(open[at])! + guess(open[at])) at = i
+      const c = open.splice(at, 1)[0]
+      if (c === goal) break
+      const g = guess(c)
+      if (g < bestGuess) {
+        bestGuess = g
+        best = c
+      }
+      const i0 = c % NX
+      const k0 = Math.floor(c / NX)
+      for (let dk = -1; dk <= 1; dk++)
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dk) continue
+          const i = i0 + di
+          const k = k0 + dk
+          if (i < 0 || k < 0 || i >= NX || k >= NZ) continue
+          const n = k * NX + i
+          if (!this.passable(n, u.kind) && n !== goal) continue
+          // no cutting a corner past a wall
+          if (di && dk && (!this.passable(k0 * NX + i, u.kind) || !this.passable(k * NX + i0, u.kind))) continue
+          const step = (di && dk ? 1.414 : 1) * (this.cells[n] === MIN_LEVEL + 1 ? 2 : 1)
+          const next = cost.get(c)! + step
+          if (next < (cost.get(n) ?? Infinity)) {
+            cost.set(n, next)
+            from.set(n, c)
+            if (!open.includes(n)) open.push(n)
+          }
+        }
+    }
+    if (!from.has(goal)) goal = best
+    if (goal === start) return []
+    const cells = [goal]
+    while (from.has(cells[0]) && from.get(cells[0]) !== start) cells.unshift(from.get(cells[0])!)
+    return cells
+  }
+
+  /** Go to a point along a path round whatever's in the way, worked out again as the goal or the ground changes. */
+  private travel(u: Unit, gx: number, gz: number, dt: number, face?: number) {
+    const r = u.route
+    if (!r || Math.hypot(r.gx - gx, r.gz - gz) > 1.5 || r.version !== this.version || this.time - r.t > 2) {
+      const cells = this.findPath(u, gx, gz)
+      u.route = cells ? { gx, gz, cells, version: this.version, t: this.time } : undefined
+    }
+    const route = u.route
+    while (route?.cells.length && this.dist(u, this.centerOf(route.cells[0])) < 0.4) route.cells.shift()
+    // past the path's end, or with no path at all, head straight for it
+    const next = route?.cells.length ? this.centerOf(route.cells[0]) : { x: gx, z: gz }
+    return this.go(u, next.x - u.x, next.z - u.z, dt, face)
   }
 
   /** Mirrored cover, so neither side starts with better ground: berms mid-field and rocks near each base. */
@@ -350,7 +462,10 @@ export class Match {
       // an action aimed at nobody can't run; fall through to the next rule
       if (r.then.target && !o) continue
       if (r.then.verb === "shoot" && !STATS[u.kind].gun) continue
-      if (r.then.verb === "heal" && (u.kind !== "tech" || o === u)) continue
+      // techs heal soldiers; engineers repair tanks
+      if (r.then.verb === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank")) continue
+      if (r.then.verb === "repair" && (u.kind !== "engineer" || o?.kind !== "tank")) continue
+      if (r.then.verb === "wall off" && u.kind !== "engineer") continue
       if (r.then.verb === "shout" && u.kind !== "tech") continue
       if (r.then.verb === "fortify between me and" && u.kind !== "engineer") continue
       const key = `${r.line}:${o?.id ?? ""}`
@@ -358,6 +473,7 @@ export class Match {
         if (u.act?.target !== o?.id || u.act?.action.verb !== r.then.verb) u.steady = 0
         u.act = { key, action: r.then, target: o?.id, t: 0 }
         u.cover = undefined
+        u.anchor = undefined
       }
       return
     }
@@ -378,7 +494,8 @@ export class Match {
   }
 
   private blocked(u: Unit, x: number, z: number) {
-    if (this.cover(x, z) >= 0.5) return true
+    const r = STATS[u.kind].radius * (CLEARANCE[u.kind] ? 0.8 : 0)
+    for (const [ox, oz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (this.wallCell(this.cellIndex(x + ox, z + oz))) return true
     return this.units.some((o) => o !== u && this.alive(o) && Math.hypot(o.x - x, o.z - z) < STATS[o.kind].radius + STATS[u.kind].radius)
   }
 
@@ -386,7 +503,8 @@ export class Match {
   private go(u: Unit, dx: number, dz: number, dt: number, face?: number) {
     const len = Math.hypot(dx, dz)
     if (len < 1e-6) return true
-    const step = STATS[u.kind].speed * dt
+    const rough = this.cells[this.cellIndex(u.x, u.z)] === MIN_LEVEL + 1
+    const step = STATS[u.kind].speed * dt * (rough ? 0.5 : 1)
     const heading = Math.atan2(dx, dz)
     // the straight way if it's free, else the smallest turn off it that is, trying the strafe side first
     const ways = [0, 0.5, 1, Math.PI / 2, 2.2].flatMap((off) => (off ? [heading + off * u.strafe, heading - off * u.strafe] : [heading]))
@@ -439,10 +557,10 @@ export class Match {
     const range = s.gun ? s.gun.max : HEAL_REACH
     switch (a.action.verb) {
       case "approach":
-        if (toward.d > range * 0.85) this.go(u, toward.dx, toward.dz, dt)
+        if (toward.d > range * 0.85) this.travel(u, o!.x, o!.z, dt)
         return
       case "follow":
-        if (toward.d > 2) this.go(u, toward.dx, toward.dz, dt)
+        if (toward.d > 2) this.travel(u, o!.x, o!.z, dt)
         return
       case "retreat from":
         if (!this.go(u, -toward.dx, -toward.dz, dt)) this.go(u, -toward.dz * u.strafe, toward.dx * u.strafe, dt)
@@ -470,13 +588,13 @@ export class Match {
         // swing round to the target's side, out of the line it faces
         const side = o!.yaw + (Math.PI / 2) * u.strafe
         const spot = { x: o!.x + Math.sin(side) * range * 0.7, z: o!.z + Math.cos(side) * range * 0.7 }
-        if (this.dist(u, spot) > 0.5) this.go(u, spot.x - u.x, spot.z - u.z, dt)
+        if (this.dist(u, spot) > 0.5) this.travel(u, spot.x, spot.z, dt)
         else this.turnTo(u, facing, dt)
         return
       }
       case "take cover from": {
         u.cover ??= this.coverFrom(u, o!) ?? { x: u.x - toward.dx, z: u.z - toward.dz }
-        if (this.dist(u, u.cover) > 0.15) this.go(u, u.cover.x - u.x, u.cover.z - u.z, dt)
+        if (this.dist(u, u.cover) > 0.15) this.travel(u, u.cover.x, u.cover.z, dt)
         else this.turnTo(u, facing, dt)
         return
       }
@@ -503,8 +621,8 @@ export class Match {
       case "fall back": {
         // toward the far end of the field, or back toward home
         const home = u.team === 0 ? -1 : 1
-        const way = a.action.verb === "advance" ? -home : home
-        this.go(u, way, 0, dt)
+        const end = a.action.verb === "advance" ? -home : home
+        this.travel(u, end * (HALF_X - 3), u.z, dt)
         return
       }
       case "shoot": {
@@ -515,8 +633,9 @@ export class Match {
         if (u.steady >= g.steady && u.ammo >= 1 && toward.d >= g.min && toward.d <= g.max && this.sees(u, o!) && this.lineOfFire(u, o!) && !this.allyInTheWay(u, o!)) this.fire(u, o!)
         return
       }
+      case "repair":
       case "heal": {
-        if (toward.d > HEAL_REACH) return void this.go(u, toward.dx, toward.dz, dt)
+        if (toward.d > HEAL_REACH) return void this.travel(u, o!.x, o!.z, dt)
         this.turnTo(u, facing, dt)
         const before = o!.hp
         o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + HEAL_RATE * dt)
@@ -529,6 +648,31 @@ export class Match {
           a.t = 0
         }
         return
+      case "wall off": {
+        // a line of cover across the way the target would come, built out from its middle a cell at a time
+        if (!u.anchor) {
+          const d = toward.d || 1
+          u.anchor = { x: u.x + (toward.dx / d) * 1.5, z: u.z + (toward.dz / d) * 1.5, dx: toward.dx / d, dz: toward.dz / d }
+        }
+        const w = u.anchor
+        let cell: { x: number; z: number } | undefined
+        for (let n = 0; n <= (WALL_REACH / CELL) * 2 && !cell; n++) {
+          const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * CELL
+          const p = { x: w.x - w.dz * off, z: w.z + w.dx * off }
+          const c = this.cellIndex(p.x, p.z)
+          if (c < 0 || this.cells[c] >= 2 || this.units.some((v) => this.alive(v) && this.dist(v, p) < STATS[v.kind].radius + CELL)) continue
+          cell = p
+        }
+        if (!cell) return
+        // stand on the near side of the cell to work on it
+        const stand = { x: cell.x - w.dx * 0.9, z: cell.z - w.dz * 0.9 }
+        if (this.dist(u, stand) > 0.5) return void this.travel(u, stand.x, stand.z, dt)
+        this.turnTo(u, Math.atan2(cell.x - u.x, cell.z - u.z), dt)
+        if (a.t < FORTIFY_TIME) return
+        a.t = 0
+        this.raise(cell.x, cell.z, 1)
+        return
+      }
       case "fortify between me and": {
         this.turnTo(u, facing, dt)
         if (a.t < FORTIFY_TIME) return
@@ -593,7 +737,7 @@ export class Match {
     if (p.gun.splash) {
       for (const o of this.units) if (o !== hit && this.dist(o, p) < p.gun.splash + STATS[o.kind].radius) hurt(o, SPLASH_DAMAGE)
       for (let x = -p.gun.splash; x <= p.gun.splash; x += CELL)
-        for (let z = -p.gun.splash; z <= p.gun.splash; z += CELL) if (Math.hypot(x, z) <= p.gun.splash) this.raise(p.x + x, p.z + z, -p.gun.crater!)
+        for (let z = -p.gun.splash; z <= p.gun.splash; z += CELL) if (Math.hypot(x, z) <= p.gun.splash * 0.6) this.dig(p.x + x, p.z + z)
     }
     return true
   }

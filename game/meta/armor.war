@@ -1,0 +1,25 @@
+army "Armor"
+# two tanks with a tech to patch them and a marine to spot
+program tank:
+  when incoming and reloading : strafe nearest enemy
+  when nearest enemy too close : retreat from nearest enemy
+  when ready and nearest enemy tank in range and nearest enemy tank exposed : shoot nearest enemy tank
+  when ready and weakest enemy in range and weakest enemy exposed : shoot weakest enemy
+  when nearest enemy in range and nearest enemy covered : breach nearest enemy
+  when nearest enemy seen : keep range from nearest enemy
+  otherwise : advance
+program patch:
+  when incoming : retreat from nearest enemy
+  when hurt ally tank : heal weakest hurt ally tank
+  when hurt ally : heal weakest hurt ally
+  otherwise : follow nearest ally tank
+program spot:
+  when incoming : strafe nearest enemy
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy seen : keep range from nearest enemy
+  otherwise : follow nearest ally tank
+units:
+  2 tank tank
+  1 tech patch
+units:
+  1 marine spot

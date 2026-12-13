@@ -81,9 +81,13 @@ export type Verb =
   | "advance"
   | "fall back"
   | "breach"
+  | "wall off"
+  | "repair"
 
 const VERBS: Verb[] = [
   "fortify between me and",
+  "wall off",
+  "repair",
   "take cover from",
   "keep range from",
   "retreat from",

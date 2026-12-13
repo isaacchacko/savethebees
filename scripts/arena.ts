@@ -9,9 +9,10 @@
 import fs from "node:fs"
 import path from "node:path"
 import { BUDGET, COST, parse, type Army } from "../src/game/lang.ts"
-import { Match, type Result } from "../src/game/engine.ts"
+import { Match, loadPhysics, type Result } from "../src/game/sim.ts"
 
 const [cmd, ...args] = process.argv.slice(2)
+await loadPhysics()
 const flag = (name: string, fallback: number) => {
   const i = args.indexOf(`--${name}`)
   return i === -1 ? fallback : Number(args[i + 1])
@@ -28,7 +29,9 @@ const load = (file: string): Army => {
 /** Game n puts a on blue for even n and on red for odd n, so neither side's start decides it. */
 function play(a: Army, b: Army, n: number): { a: number; result: Result; aTeam: 0 | 1 } {
   const aTeam = (n % 2) as 0 | 1
-  const result = aTeam === 0 ? new Match(a, b, 1000 + n).run() : new Match(b, a, 1000 + n).run()
+  const match = aTeam === 0 ? new Match(a, b, 1000 + n) : new Match(b, a, 1000 + n)
+  const result = match.run()
+  match.free()
   const score = result.winner === "draw" ? 0.5 : result.winner === aTeam ? 1 : 0
   return { a: score, result, aTeam }
 }
@@ -102,6 +105,34 @@ if (cmd === "check") {
   armies.sort((x, y) => y.elo - x.elo)
   console.log("rank  elo   w-l-d     platoon")
   armies.forEach((x, i) => console.log(`${String(i + 1).padEnd(5)} ${Math.round(x.elo).toString().padEnd(5)} ${`${x.w}-${x.l}-${x.d}`.padEnd(9)} ${x.army.name} (${x.file})`))
+} else if (cmd === "matrix") {
+  // every platoon against every other: win share by row, then how the games went
+  const dir = args[0]
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".war")).sort()
+  const armies = files.map((f) => ({ name: f.replace(/\.war$/, ""), army: load(path.join(dir, f)) }))
+  const games = flag("games", 20)
+  const share = armies.map(() => armies.map(() => 0))
+  let total = 0, draws = 0, length = 0, friendly = 0, timeouts = 0
+  for (let i = 0; i < armies.length; i++)
+    for (let j = i + 1; j < armies.length; j++)
+      for (let n = 0; n < games; n++) {
+        const r = play(armies[i].army, armies[j].army, n)
+        share[i][j] += r.a / games
+        share[j][i] += (1 - r.a) / games
+        total++
+        draws += r.result.winner === "draw" ? 1 : 0
+        length += r.result.time
+        timeouts += r.result.time >= 179.9 ? 1 : 0
+        friendly += r.result.log.filter((l) => l.includes("friendly fire")).length
+      }
+  const w = Math.max(...armies.map((a) => a.name.length), 8)
+  console.log(" ".repeat(w) + " " + armies.map((a) => a.name.slice(0, 6).padStart(7)).join("") + "   mean")
+  armies.forEach((a, i) => {
+    const row = share[i].map((v, j) => (i === j ? "     - " : `${Math.round(v * 100)}%`.padStart(6) + " ")).join("")
+    const mean = share[i].reduce((x, y) => x + y, 0) / (armies.length - 1)
+    console.log(a.name.padEnd(w) + " " + row + `${Math.round(mean * 100)}%`.padStart(6))
+  })
+  console.log(`\n${total} games: mean length ${Math.round(length / total)}s, ${Math.round((100 * timeouts) / total)}% went to time, ${Math.round((100 * draws) / total)}% draws, ${(friendly / total).toFixed(2)} friendly-fire kills a game`)
 } else {
-  console.log("usage: node scripts/arena.ts check <file> | match <a> <b> [--games N] [--log] | ladder <dir> [--games N]")
+  console.log("usage: node scripts/arena.ts check <file> | match <a> <b> [--games N] [--log] | ladder <dir> [--games N] | matrix <dir> [--games N]")
 }
