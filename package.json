@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "arena": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/arena.ts"
   },
   "dependencies": {
     "@isaacchacko/graph": "^0.2.0",

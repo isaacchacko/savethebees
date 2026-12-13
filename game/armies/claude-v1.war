@@ -1,0 +1,30 @@
+army "Long Shadow"
+
+# tanks outrange everything: hold the edge of their range, fire only when loaded and clear
+program artillery:
+  when dying and nearest enemy seen : retreat from nearest enemy
+  when ready and target of "focus" in range and target of "focus" exposed : shoot target of "focus"
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy seen : keep range from nearest enemy
+  otherwise : advance
+
+# marines fight at their own range, off the tanks' line, and sidestep tank shells
+program screen:
+  when dying : retreat from nearest enemy
+  when nearest enemy tank about to fire and nearest enemy tank aiming at me : strafe nearest enemy tank
+  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy seen : keep range from nearest enemy
+  otherwise : advance
+
+# the tech keeps everyone alive and calls a focus target
+program medic:
+  when hurt and nearest enemy seen : take cover from nearest enemy
+  when nearest dying ally : heal nearest dying ally
+  when nearest hurt ally : heal weakest hurt ally
+  when weakest enemy seen : shout "focus" weakest enemy
+  otherwise : follow nearest ally tank
+
+units:
+  2 tank artillery
+  2 marine screen
+  1 tech medic

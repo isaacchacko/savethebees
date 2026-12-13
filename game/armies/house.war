@@ -1,0 +1,24 @@
+# The house platoon: a plain baseline that walks in and shoots.
+army "House"
+
+program grunt:
+  when nearest enemy in range : shoot nearest enemy
+  when nearest enemy seen : approach nearest enemy
+  otherwise : advance
+
+program fixer:
+  when hurt ally : heal weakest hurt ally
+  otherwise : follow nearest ally
+
+program builder:
+  when nearest enemy seen : fortify between me and nearest enemy
+  otherwise : follow nearest ally
+
+program heavy:
+  when nearest enemy in range : shoot nearest enemy
+  when nearest enemy seen : approach nearest enemy
+  otherwise : advance
+
+units:
+  4 marine grunt
+  1 tank heavy
