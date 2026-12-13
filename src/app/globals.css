@@ -1231,9 +1231,8 @@ html[data-computer="open"] {
 }
 
 .war-games-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
-  gap: 1.2rem;
+  display: flex;
+  flex-direction: column;
 }
 
 .war-games-code {
@@ -1243,24 +1242,203 @@ html[data-computer="open"] {
   min-height: 0;
 }
 
-.war-games-code textarea {
-  flex: 1;
-  min-height: 16rem;
-  padding: 0.6rem 0.7rem;
+.war-games-editor-box {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 0.6rem 1.2rem;
+}
+
+.war-games-editor-box > .war-games-words {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  overflow: auto;
+  max-height: 34rem;
+}
+
+/* the colored words sit under a clear text box; both share every measure so the letters line up */
+.war-games-text {
+  position: relative;
+  height: 22rem;
   border: 1px solid #d8ffd044;
-  border-radius: 0;
   background: #000a;
-  color: #e8ffe0;
+}
+
+.war-games-text:focus-within {
+  outline: 1.5px solid #7dff6a;
+}
+
+.war-games-layer,
+.war-games-text textarea {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  border: 0;
   font: inherit;
   font-size: 0.85em;
   line-height: 1.5;
+  letter-spacing: 0;
   white-space: pre;
   tab-size: 2;
-  resize: none;
+  overflow: auto;
 }
 
-.war-games-code textarea:focus {
-  outline: 1.5px solid #7dff6a;
+.war-games-layer {
+  overflow: hidden;
+  pointer-events: none;
+  color: #e8ffe0;
+}
+
+.war-games-layer > div {
+  margin: 0 -0.7rem;
+  padding: 0 0.7rem;
+}
+
+.war-games-text textarea {
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: #e8ffe0;
+  resize: none;
+  outline: none;
+}
+
+.war-games-text textarea::selection {
+  background: #7dff6a44;
+}
+
+.war-games-layer .is-error {
+  background: #ff604033;
+  box-shadow: inset 2px 0 #ff8060;
+}
+
+.war-games-layer .is-warned {
+  background: #ffd04022;
+  box-shadow: inset 2px 0 #ffd060;
+}
+
+/* the words of the language, colored by what they are */
+.t-keyword { color: #9fd890; }
+.t-verb { color: #ffd479; }
+.t-predicate,
+.t-self { color: #8fe3ff; }
+.t-pick,
+.t-health,
+.t-side { color: #f0ffe8; }
+.t-kind { color: #ffb0e0; }
+.t-place { color: #c8b0ff; }
+.t-topic { color: #ffa070; }
+.t-count { color: #ffd479; }
+.t-name { color: #f0ffe8; font-style: italic; }
+.t-comment { color: #6f9a66; font-style: italic; }
+.t-unknown { color: #ff9080; text-decoration: underline wavy #ff806099; }
+
+.war-games-suggest {
+  position: absolute;
+  z-index: 3;
+  min-width: 12rem;
+  max-width: 22rem;
+  max-height: 14rem;
+  overflow: auto;
+  margin: 0.15rem 0 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  background: #020803f2;
+  border: 1px solid #7dff6a88;
+  box-shadow: 0 6px 18px #000c;
+  font-size: 0.8em;
+}
+
+.war-games-suggest li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.1rem 0.6rem;
+  cursor: pointer;
+}
+
+.war-games-suggest li[aria-selected="true"] {
+  background: #7dff6a2a;
+}
+
+.war-games-suggest small {
+  opacity: 0.55;
+}
+
+.war-games-suggest .war-games-suggest-doc {
+  position: sticky;
+  bottom: -0.2rem;
+  display: block;
+  margin-top: 0.2rem;
+  padding: 0.35rem 0.6rem;
+  border-top: 1px solid #d8ffd033;
+  background: #020803;
+  color: #c8e8c0;
+  cursor: default;
+  white-space: normal;
+}
+
+.war-games-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8em;
+}
+
+.war-games-status p {
+  margin: 0;
+}
+
+.war-games-status code,
+.war-games-suggest code {
+  font-family: inherit;
+  color: #ffd479;
+}
+
+.war-games-warning {
+  color: #ffd879;
+}
+
+.war-games-here {
+  min-height: 2.6em;
+  color: #c8e8c0;
+}
+
+.war-games-here small {
+  opacity: 0.6;
+}
+
+.war-games-templates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8em;
+}
+
+.war-games-templates button,
+.war-games-chips button {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid #d8ffd033;
+  border-radius: 0;
+  background: #000a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.war-games-templates button {
+  color: #d8ffd0;
+}
+
+.war-games-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.war-games-chips button:hover {
+  border-color: #7dff6a;
 }
 
 .war-games-error {
@@ -1338,8 +1516,13 @@ html[data-computer="open"] {
 }
 
 @media (max-width: 720px) {
-  .war-games-editor {
+  .war-games-editor-box {
     grid-template-columns: 1fr;
+  }
+
+  .war-games-editor-box > .war-games-words {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 

@@ -19,7 +19,7 @@ Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in fr
 
 ## The hill
 
-A low plateau in the middle of the field, a step up, is the hill. For every second one side has units on it and the other has none, that side holds it; the first side to hold it for 60 seconds in all wins on the spot. Turrets don't count. Wiping out the other side still wins too, and so does leading on health at the time limit.
+A low plateau in the middle of the field, a step up, is the hill. For every second one side has units on it and the other has none, that side holds it; the first side to hold it for 60 seconds in all wins on the spot. Turrets don't count. A unit is on the hill when it stands within 4 of the hill's center; the plateau's top is a little wider, so a unit at its very edge is not on it. Wiping out the other side still wins too, and so does leading on health at the time limit.
 
 ## The maps
 
@@ -80,8 +80,8 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 
 ### Conditions
 
-- About yourself: `dying` (below 30% health), `hurt` (below 70%), `fresh`, `reloading`, `ready`, `alone` (no ally within 6), `outnumbered` (more enemies in sight than allies within 10), `outnumbering`, `incoming` (an enemy shot fired at you is in flight), `heard "topic"`, `we hold the hill`, `they hold the hill`, `hill contested` (both sides on it), `on the hill`.
-- About a target: `<target>` followed by one of `seen` (the target exists), `in range`, `too close` (inside your minimum range), `out of range`, `in sight`, `hidden`, `exposed` (no cover blocks your shot), `covered`, `reloading`, `ready`, `about to fire` (loaded and steadying its aim), `aiming at me`, `dying`, `hurt`, `fresh`. A bare `<target>` means `seen`.
+- About yourself: `dying` (below 30% health), `hurt` (below 70%), `fresh`, `reloading`, `ready`, `alone` (no ally within 6), `outnumbered` (more enemies in sight than allies within 10), `outnumbering`, `incoming` (an enemy shot fired at you is in flight), `shell incoming` and `bullet incoming` (the same for a tank shell or a bullet only), `my turret stands` (a turret you built still stands), `heard "topic"`, `we hold the hill`, `they hold the hill`, `hill contested` (both sides on it), `on the hill`.
+- About a target: `<target>` followed by one of `seen` (the target exists), `in range`, `too close` (inside your own minimum range; only a tank has one), `out of range`, `near` (within 5), `far` (beyond 15), `can hit me` (T has a gun, you stand between its minimum range and its reach, and nothing blocks the line; where its gun points now doesn't matter), `in sight`, `hidden`, `exposed` (no cover blocks your shot), `covered`, `reloading`, `ready`, `about to fire` (loaded and steadying its aim), `aiming at me`, `dying`, `hurt`, `fresh`. A bare `<target>` means `seen`.
 - `not <condition>`.
 
 ### Actions
@@ -90,6 +90,7 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 |---|---|
 | `advance` / `fall back` | move toward the enemy's side or your own |
 | `approach T` | move toward T until it is well within your range (to within 1.5 if you have no gun) |
+| `close in on T` | move right up to T: as close as your gun still fires, so a marine ends up inside a tank's minimum range, where the tank can't hit it |
 | `retreat from T` | move straight away from T |
 | `strafe T` | move from side to side across T's line of fire, facing T |
 | `keep range from T` | stay near the edge of your range from T, and strafe there |
@@ -99,12 +100,27 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 | `hold` / `wait` | stand still |
 | `shoot T` | see above |
 | `breach T` | tank only: shell the first tall cover on the line to T, to open a way through |
-| `heal T` | tech only: walk to T, a soldier, and heal it |
+| `heal T` | tech only: walk to T, a soldier (marine, engineer or tech), and heal it; tanks and turrets need an engineer's `repair` |
 | `repair T` | engineer only: walk to T, a tank or a turret, and repair it |
-| `build turret [toward T]` | engineer only: put up a turret in front of you, facing T if you name one |
+| `build turret [toward T]` | engineer only: put up a turret in front of you, facing T if you name one. The work starts again from nothing if the engineer changes action or target, or the spot is blocked |
 | `wall off T` | engineer only: build a line of wall across T's way in |
 | `shout "topic" [T]` | tech only: every unit within 16, of either side, hears the topic and the target, once a second |
 | `fortify between me and T` | engineer only: raise cover between you and T |
+
+### `shoot` already waits for the reload
+
+`shoot T` turns your gun onto T while it reloads, and fires as soon as it is loaded. So a rule like `when ready and nearest enemy in range : shoot nearest enemy` makes the gun start to turn only once it is loaded, and it fires later. For a tank, whose turret turns slowly, this halves its fire. Use `ready` only when you want to do something else between shots, like a marine that moves while it reloads. The editor marks such rules with a tip.
+
+## The editor
+
+The editor in the game knows the whole language:
+
+- It colors each word by what it is: an action, a condition, a target, a place or a topic. A word it doesn't know gets a wavy underline.
+- As you type, a list shows the words that can come next, with what each one means. Tab or Enter takes one; the arrow keys move through the list; Escape closes it; Ctrl+Space opens it again.
+- Below the text, it explains the word under the cursor, and shows errors and tips with their line. A line you are still typing is not marked as an error.
+- It warns about rules after `otherwise` (they never run), a program with no `otherwise` (its units stand still when no rule applies), a program no unit runs, and an action a unit's kind can't do.
+- The buttons under the text add a starter program for a kind, and a unit to run it.
+- The reference beside it lists every word. Hover a word to see what it means, and click it to put it in at the cursor.
 
 ## Test your platoon
 
@@ -119,7 +135,18 @@ node scripts/fun.ts <folder> --games 6
 
 `match` plays each side as blue and as red in turn. It prints each result, the kills, and the accuracy, damage and deaths per unit type. `ladder` plays every platoon in the folder against every other one and rates them with Elo. `fun.ts` plays every platoon in a folder against every other and reports the win rates, how games end, and what each kind of unit is worth per point.
 
+Every 4 games of a pairing cover the four maps, and every 8 play each map from each side. The seeds are fixed: a test run twice gives the same results, so a small change to a program can leave the score as it was. Play more games to see small differences.
+
+## Patch notes: season 3
+
+- New words: `close in on T`; `near`, `far` and `can hit me` about a target; `shell incoming`, `bullet incoming` and `my turret stands` about yourself.
+- A place (`the hill`, `enemy side`, `our side`) is accepted only where an action can use it, and a unit line must name a kind you can buy. Errors name the line.
+- The editor suggests words as you type, explains them, and warns about common mistakes.
+- The six archetypes in `game/meta/` were each tuned by an agent against the others.
+
 ## Patch notes: season 2
+
+These notes record the changes at the time. Later seasons changed some numbers again; the tables above are current.
 
 Season 1 ended with three tanks and a marine beating everything. Changes:
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import { BUDGET, COST, parse, type Army, type Kind } from "@/game/lang"
+import Editor from "./Editor"
 import type { Result } from "@/game/sim"
 import type { Fight } from "./WarGamesScene"
 
@@ -17,11 +18,13 @@ const STARTER = `army "My Platoon"
 
 # A program is rules read top to bottom; the first whose conditions all hold
 # sets what a unit does. No numbers: the engine turns the words into them.
+# Start typing a rule, and the words that can come next appear.
 
 program rifle:
   when incoming : strafe nearest enemy
-  when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
+  when nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when nearest enemy seen : approach nearest enemy
+  when they hold the hill : approach the hill
   otherwise : advance
 
 program medic:
@@ -158,11 +161,10 @@ export default function Play() {
       {view === "edit" && (
         <div className="war-games-panel war-games-editor">
           <div className="war-games-code">
-            <label htmlFor="platoon">Your platoon</label>
-            <textarea id="platoon" value={source} spellCheck={false} onChange={(e) => setSource(e.target.value)} />
-            <p className={mine.error ? "war-games-error" : "war-games-ok"}>
-              {mine.error ?? `${mine.army!.units.length} units, ${mine.cost} of ${BUDGET} points`}
-            </p>
+            <label htmlFor="platoon">
+              Your platoon <span className={mine.error ? "war-games-error" : "war-games-ok"}>{mine.army ? `· ${mine.army.units.length} units, ${mine.cost} of ${BUDGET} points` : ""}</span>
+            </label>
+            <Editor source={source} onChange={setSource} army={mine.army} error={mine.error} />
             <div className="war-games-go">
               <label>
                 against{" "}
@@ -180,7 +182,6 @@ export default function Play() {
               <button onClick={() => setSource(STARTER)}>Start over</button>
             </div>
           </div>
-          <Words />
         </div>
       )}
 
@@ -217,36 +218,5 @@ export default function Play() {
         </div>
       )}
     </>
-  )
-}
-
-/** The whole language on one page, beside the editor. */
-function Words() {
-  return (
-    <aside className="war-games-words" aria-label="the language">
-      <h4>Units</h4>
-      <p>
-        <b>marine</b> 2 · rifle, quick. <b>tank</b> 7 · cannon, long range, craters. <b>engineer</b> 2 · builds walls and turrets, repairs tanks and turrets.{" "}
-        <b>tech</b> 3 · heals soldiers, shouts. Budget {BUDGET}.
-      </p>
-      <h4>Rules</h4>
-      <p>
-        <code>when</code> condition <code>and</code> condition <code>:</code> action, or <code>otherwise :</code> action. Units: <code>4 marine rifle</code>.
-      </p>
-      <h4>Targets</h4>
-      <p>
-        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech, turret] · <code>target of &quot;topic&quot;</code> · <code>me</code> · places: <code>the hill</code>, <code>enemy side</code>, <code>our side</code>
-      </p>
-      <h4>Conditions</h4>
-      <p>
-        Yourself: dying, hurt, fresh, reloading, ready, incoming, alone, outnumbered, outnumbering, heard &quot;topic&quot;, we hold the hill, they hold the hill, hill contested, on the hill. A target: seen, in range, too close, out of
-        range, in sight, hidden, exposed, covered, reloading, ready, about to fire, aiming at me, dying, hurt, fresh. <code>not</code> before any.
-      </p>
-      <h4>Actions</h4>
-      <p>
-        advance, fall back, approach, retreat from, strafe, keep range from, flank, follow, take cover from, hold, shoot, breach (tank), heal (tech), shout
-        &quot;topic&quot; (tech), fortify between me and, wall off, build turret [toward], repair (engineer).
-      </p>
-    </aside>
   )
 }

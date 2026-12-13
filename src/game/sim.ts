@@ -98,6 +98,9 @@ export const RULES = {
   hillWin: 60,
   /** turrets one side can have standing at once, so a wall of free guns can't stall a match */
   maxTurrets: 3,
+  /** a target this close is near, and one beyond this is far */
+  closeBy: 5,
+  farOff: 15,
 }
 
 /** The middle of the hill. */
@@ -524,6 +527,9 @@ export class Match {
         case "reloading": return !!gun && u.ammo < 1
         case "ready": return !!gun && u.ammo >= 1
         case "incoming": return this.shots.some((p) => p.at === u.id)
+        case "shell incoming": return this.shots.some((p) => p.at === u.id && !!p.gun.splash)
+        case "bullet incoming": return this.shots.some((p) => p.at === u.id && !p.gun.splash)
+        case "my turret stands": return this.units.some((t) => t.kind === "turret" && t.builder === u.id && this.alive(t))
         case "ours": return this.holder === u.team
         case "theirs": return this.holder !== undefined && this.holder !== u.team
         case "contested": return this.contested
@@ -547,6 +553,16 @@ export class Match {
       case "hidden": return !this.sees(u, o)
       case "in range": return !!gun && d >= gun.min && d <= gun.max
       case "too close": return !!gun && d < gun.min + STATS[o.kind].radius
+      case "near": return d <= RULES.closeBy
+      case "far": return d > RULES.farOff
+      case "can hit me": {
+        // you're inside its gun's reach, past its minimum, with nothing in the way: wherever its gun points now,
+        // it can turn
+        const its = STATS[o.kind].gun
+        if (!its || d < its.min || d > its.max) return false
+        const p = this.probe(this.eye(o), this.chest(u), o)
+        return p.what === "nothing" || (p.what === "unit" && p.unit === u)
+      }
       case "out of range": return !!gun && d > gun.max
       case "reloading": return !!STATS[o.kind].gun && o.ammo < 1
       case "ready": return !!STATS[o.kind].gun && o.ammo >= 1
@@ -800,6 +816,14 @@ export class Match {
       u.strafeT = 0
     }
     switch (a.action.verb) {
+      case "close in on": {
+        // as close as this unit's gun still fires, and never into the target: a marine ends up inside a tank's
+        // minimum range, a tank just outside its own
+        const stop = Math.max((s.gun?.min ?? 0) + STATS[o!.kind].radius + 0.3, STATS[o!.kind].radius + s.radius + 0.6)
+        if (toward.d > stop) this.travel(u, o!.x, o!.z)
+        else this.turnTo(u, facing, dt)
+        return
+      }
       case "approach":
         // a unit is close enough well in range of its target, well inside the hill, or right at any other place
         if (toward.d > (o ? range * 0.85 : a.action.target?.place === "hill" ? RULES.hillRadius * 0.6 : 1)) this.travel(u, p!.x, p!.z)
