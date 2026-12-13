@@ -8,18 +8,21 @@ A platoon costs at most **20** points.
 
 | Unit | Cost | Health | Speed | Gun | Range | Reload | Damage | Special |
 |---|---|---|---|---|---|---|---|---|
-| marine | 2 | 100 | 2.0 | rifle, fast bullet (14/s) | 0 to 12 | 2.4 s | 14 | turns fast |
-| tank | 7 | 340 | 0.9 | cannon, slow shell (7/s) | 3 to 18 | 7 s | 75, plus 25 to all other units within 1.0 of the hit | shells destroy cover; the hull turns slowly, and the turret turns at 0.7 rad/s |
-| engineer | 2 | 90 | 1.6 | none | | | | `fortify` raises cover |
-| tech | 3 | 80 | 1.7 | none | | | | `heal` (16 health a second, within 1.5); the only unit that can `shout` |
+| marine | 2 | 100 | 2.2 | rifle, fast bullet (30/s) | 0 to 13 | 2.4 s | 14 | turns fast |
+| tank | 7 | 340 | 1.1 | cannon, slow shell (9/s) | 3 to 20 | 7 s | 75, plus 30 to all other units within 1.5 of the hit | shells blast a crater; the hull turns slowly, and the turret turns at 0.8 rad/s; needs a gap two units wide to pass |
+| engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `repair` mends tanks (20 a second) |
+| tech | 3 | 80 | 1.9 | none | | | | `heal` mends soldiers (16 a second); the only unit that can `shout` |
 
-Vision: marine 16, tank 18, engineer 12, tech 14. Each unit sees in a cone in front of it and all around within 3. Cover blocks vision.
+Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in front of it and all around within 3. Ground and walls block vision.
 
 ## The field
 
-- The field is 40 by 24. Blue starts at the left, and red at the right. The field is mirrored, so the two sides start equal.
-- Cover has heights in steps of 0.5. Cover of 1.0 or more blocks shots, because shots fly at chest height. Cover of 1.5 or more also blocks vision. Units cannot walk through cover of 0.5 or more.
-- A tank shell lowers the cover around its hit point. An engineer's `fortify` raises one cell of cover by one step every 0.6 s, at a point between itself and its target.
+- The field is 48 by 28, in 3D. Blue starts at the left, and red at the right. The field is mirrored, so the two sides start equal. Hills rise along its edges.
+- The ground is made of cells half a unit on a side. A unit can step up or down one cell; two cells or more, up a wall or out of a pit, stop it. A tank also needs a gap at least two units wide.
+- Shots fly straight, with no drop, from the muzzle to where the target stood. Ground and walls stop them. A wall one unit high blocks shots but not sight; a wall one and a half units high blocks both.
+- A tank shell blasts a crater: it clears the ground within a unit of where it lands, walls and earth alike. Shells that land in the open dig pits; enough of them make a moat.
+- An engineer builds walls a cell at a time, every 0.6 s, up to one and a half units over the ground it stands on. `fortify between me and T` raises the spot in front of it. `wall off T` builds a line across T's way in, out to eight units each side.
+- Units remember where they last saw each enemy. `advance` heads for the nearest place an enemy was last seen, and toward the enemy's end of the field when there's none.
 
 ## How a unit thinks
 
@@ -79,7 +82,9 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 | `hold` / `wait` | stand still |
 | `shoot T` | see above |
 | `breach T` | tank only: shell the first tall cover on the line to T, to open a way through |
-| `heal T` | tech only: walk to T and heal it |
+| `heal T` | tech only: walk to T, a soldier, and heal it |
+| `repair T` | engineer only: walk to T, a tank, and repair it |
+| `wall off T` | engineer only: build a line of wall across T's way in |
 | `shout "topic" [T]` | tech only: every unit within 16, of either side, hears the topic and the target, once a second |
 | `fortify between me and T` | engineer only: raise cover between you and T |
 
