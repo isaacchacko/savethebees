@@ -750,7 +750,7 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
         const held = RULES.hillWin
           ? ` · hill <span class="blue">${Math.floor(m.hold[0])}</span>–<span class="red">${Math.floor(m.hold[1])}</span> of ${RULES.hillWin}`
           : ""
-        board.innerHTML = `<span class="blue">${names[0]}</span> vs <span class="red">${names[1]}</span> · ${verdict}${held}`
+        board.innerHTML = `<span class="blue">${names[0]}</span> vs <span class="red">${names[1]}</span> on ${m.map} · ${verdict}${held}`
         // the ring takes the holder's color, and flickers while both sides are on it
         const ring = hill.material as THREE.MeshBasicMaterial
         if (m.contested) ring.color.set(Math.sin(t * 12) > 0 ? 0xffe080 : 0xffffff)

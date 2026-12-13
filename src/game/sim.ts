@@ -207,25 +207,78 @@ function random(seed: number) {
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
-/** The field, mirrored so neither side starts with better ground: hills along the edges, berms and a rock mid-field, low walls near each base. */
-export function layField(t: Terrain) {
-  const hill = (x: number, z: number) => {
+/** The maps a match can be played on. Every one is mirrored through its middle, so neither side starts with better ground. */
+export const MAPS = ["field", "river", "pass", "town"] as const
+export type MapName = (typeof MAPS)[number]
+
+/** A box of ground [x0, x1, z0, z1, height]; each is laid twice, once as given and once mirrored through the middle. */
+type Block = [number, number, number, number, number]
+
+/** What each map adds to the open field: blocks of cover, and a shape the ground takes, given for the west half. */
+const SHAPES: Record<MapName, { blocks: Block[]; shape?: (x: number, z: number, ground: number) => number }> = {
+  // open ground with berms and rocks to fight from
+  field: {
+    blocks: [
+      [-1, 0, 5.5, 8, 1.5],
+      [-7, -6, 3, 7, 1],
+      [-7, -6, -7, -3, 1],
+      [-13, -12, -1.5, 1.5, 1.5],
+      [-4, -2, -9, -8, 1],
+      [-4, -2, 8, 9, 1],
+    ],
+  },
+  // the hill is an island between two channels too deep to climb out of; each has a wide bridge and a narrow one
+  // only soldiers fit across, so a bridge is a chokepoint worth walling and a bank worth shelling
+  river: {
+    blocks: [
+      [-1, 0, 5.5, 8, 1.5],
+      [-10, -9, 2, 5, 1],
+      [-10, -9, -6, -3, 1],
+      [-14, -13, -1.5, 1.5, 1.5],
+    ],
+    shape: (x, z, ground) => {
+      if (x < -6.5 || x > -4.5) return ground
+      const bridge = (z > -10 && z < -7) || Math.abs(z) < 0.75
+      return bridge ? ground : -1
+    },
+  },
+  // a ridge on each side of the hill with three gaps: one wide enough for a tank, two only a soldier fits
+  pass: {
+    blocks: [
+      [-1, 0, 5.5, 8, 1.5],
+      [-4, -2, -9, -8, 1],
+      [-4, -2, 8, 9, 1],
+    ],
+    shape: (x, z, ground) => {
+      if (x < -9.5 || x > -8) return ground
+      const gap = (z > 3.5 && z < 7) || (z > -6.5 && z < -5.5) || Math.abs(z) < 0.5
+      return gap ? ground : Math.max(ground, 2)
+    },
+  },
+  // blocks of buildings too tall to see over, with streets just wide enough for a tank, around an open hill
+  town: {
+    blocks: [
+      [-1, 0, 5.5, 8, 1.5],
+      ...([-14.5, -9] as const).flatMap((x0) =>
+        ([-10.5, -4.5, 1.5, 7.5] as const).map((z0): Block => [x0, x0 + 2.5, z0, z0 + 3, 2.5]),
+      ),
+    ],
+  },
+}
+
+/** Lay a map's ground: hills at the field's edges, the hill's plateau in the middle, and the map's own shapes. */
+export function layField(t: Terrain, map: MapName = "field") {
+  const { blocks, shape } = SHAPES[map]
+  const ground = (x: number, z: number) => {
     const edge = Math.max(0, Math.abs(z) - 10) * 0.7 + Math.max(0, Math.abs(x) - 21) * 0.8
     const roll = Math.sin(x * 0.35) * Math.cos(z * 0.3) * 0.6 + 0.6
     // the hill in the middle: a low plateau a step up, open on top, so a fight for it is a fight in the open
     const plateau = Math.hypot(x - HILL_AT.x, z - HILL_AT.z) < RULES.hillRadius ? 0.5 : 0
-    return edge + (Math.abs(z) > 9 ? roll * 0.6 : 0) + plateau
+    const open = edge + (Math.abs(z) > 9 ? roll * 0.6 : 0) + plateau
+    if (!shape) return open
+    // the map's shape, given for the west half, laid on both halves through the middle
+    return x <= 0 ? shape(x, z, open) : shape(-x, -z, open)
   }
-  const blocks: [number, number, number, number, number][] = [
-    // x0, x1, z0, z1, height
-    // rocks on the hill's flanks, outside it, to fight from
-    [-1, 0, 5.5, 8, 1.5],
-    [-7, -6, 3, 7, 1],
-    [-7, -6, -7, -3, 1],
-    [-13, -12, -1.5, 1.5, 1.5],
-    [-4, -2, -9, -8, 1],
-    [-4, -2, 8, 9, 1],
-  ]
   const cover = (x: number, z: number) => {
     let h = 0
     for (const [x0, x1, z0, z1, top] of blocks) {
@@ -234,7 +287,7 @@ export function layField(t: Terrain) {
     }
     return h
   }
-  t.fill((x, y, z) => (y < Math.max(hill(x, z), 0) || y < cover(x, z) ? EARTH : EMPTY))
+  t.fill((x, y, z) => (y < ground(x, z) || y < cover(x, z) ? EARTH : EMPTY))
 }
 
 export class Match {
@@ -267,7 +320,10 @@ export class Match {
   private mended = new Set<number>()
   private fireCache = new Map<number, "clear" | "cover" | "ally" | "other">()
 
-  constructor(a: Army, b: Army, seed: number) {
+  /** the map this match is played on */
+  map: MapName
+
+  constructor(a: Army, b: Army, seed: number, map?: MapName) {
     this.armies = [a, b]
     this.rand = random(seed)
     this.terrain = new Terrain(
@@ -275,7 +331,9 @@ export class Match {
       { x: FIELD.x * 2, y: FIELD.top - FIELD.bottom, z: FIELD.z * 2 },
       FIELD.cell,
     )
-    layField(this.terrain)
+    // the seed picks a map when none is named, so matches vary by themselves
+    this.map = map ?? MAPS[seed % MAPS.length]
+    layField(this.terrain, this.map)
     this.nav = new Nav(this.terrain)
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
     this.world.timestep = STEP

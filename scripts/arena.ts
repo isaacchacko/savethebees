@@ -9,7 +9,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { BUDGET, COST, parse, type Army } from "../src/game/lang.ts"
-import { Match, loadPhysics, type Result } from "../src/game/sim.ts"
+import { MAPS, Match, loadPhysics, type Result } from "../src/game/sim.ts"
 
 const [cmd, ...args] = process.argv.slice(2)
 await loadPhysics()
@@ -29,7 +29,9 @@ const load = (file: string): Army => {
 /** Game n puts a on blue for even n and on red for odd n, so neither side's start decides it. */
 function play(a: Army, b: Army, n: number): { a: number; result: Result; aTeam: 0 | 1 } {
   const aTeam = (n % 2) as 0 | 1
-  const match = aTeam === 0 ? new Match(a, b, 1000 + n) : new Match(b, a, 1000 + n)
+  // each map comes round once for each side
+  const map = MAPS[Math.floor(n / 2) % MAPS.length]
+  const match = aTeam === 0 ? new Match(a, b, 1000 + n, map) : new Match(b, a, 1000 + n, map)
   const result = match.run()
   match.free()
   const score = result.winner === "draw" ? 0.5 : result.winner === aTeam ? 1 : 0

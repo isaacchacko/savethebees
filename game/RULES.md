@@ -21,6 +21,15 @@ Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in fr
 
 A low plateau in the middle of the field, a step up, is the hill. For every second one side has units on it and the other has none, that side holds it; the first side to hold it for 60 seconds in all wins on the spot. Turrets don't count. Wiping out the other side still wins too, and so does leading on health at the time limit.
 
+## The maps
+
+A match is played on one of four maps, each mirrored through its middle so neither side starts with better ground, and each with the hill in the middle:
+
+- **field**: open ground with berms and rocks.
+- **river**: the hill is an island between two channels too deep to climb out of. Each channel has a wide bridge and a narrow one only soldiers fit across.
+- **pass**: a ridge on each side of the hill with three gaps, only one of them wide enough for a tank.
+- **town**: blocks of buildings too tall to see over, with streets just wide enough for a tank.
+
 ## The field
 
 - The field is 48 by 28, in 3D. Blue starts at the left, and red at the right. The field is mirrored, so the two sides start equal. Hills rise along its edges.

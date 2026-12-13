@@ -11,12 +11,14 @@
 import fs from "node:fs"
 import path from "node:path"
 import { COST, KINDS, parse, type Army, type Kind } from "../src/game/lang.ts"
-import { LIMIT, Match, RULES, STATS, STEP, loadPhysics } from "../src/game/sim.ts"
+import { LIMIT, MAPS, Match, RULES, STATS, STEP, loadPhysics, type MapName } from "../src/game/sim.ts"
 
 const args = process.argv.slice(2)
 const dir = args[0]
 const games = Number(args[args.indexOf("--games") + 1]) || 6
 const json = args.includes("--json")
+/** one map only, or every map in turn */
+const only = args.includes("--map") ? (args[args.indexOf("--map") + 1] as MapName) : undefined
 
 /** Each --set path=value changes a unit's stats (marine.gun.damage=16) or a rule (rules.healRate=20). */
 for (let i = 0; i < args.length; i++) {
@@ -35,6 +37,8 @@ const files = fs.readdirSync(dir).filter((f) => f.endsWith(".war")).sort()
 const armies = files.map((f) => ({ name: f.replace(/\.war$/, ""), army: parse(fs.readFileSync(path.join(dir, f), "utf8")) as Army }))
 
 const share = armies.map(() => armies.map(() => 0))
+/** each platoon's wins and games on each map */
+const onMap = new Map<MapName, { wins: number[]; games: number[] }>(MAPS.map((m) => [m, { wins: armies.map(() => 0), games: armies.map(() => 0) }]))
 let total = 0
 let timeouts = 0
 let draws = 0
@@ -47,9 +51,10 @@ const worth = new Map<Kind, { points: number; value: number }>()
 for (let i = 0; i < armies.length; i++)
   for (let j = i + 1; j < armies.length; j++)
     for (let n = 0; n < games; n++) {
-      // the first platoon plays blue on even games and red on odd ones, so neither end of the field decides it
+      // the first platoon plays blue on even games and red on odd ones, and each map comes round once for each side
       const iBlue = n % 2 === 0
-      const m = iBlue ? new Match(armies[i].army, armies[j].army, 1000 + n) : new Match(armies[j].army, armies[i].army, 1000 + n)
+      const map = only ?? MAPS[Math.floor(n / 2) % MAPS.length]
+      const m = iBlue ? new Match(armies[i].army, armies[j].army, 1000 + n, map) : new Match(armies[j].army, armies[i].army, 1000 + n, map)
       const samples: [number, number][] = []
       let steps = 0
       while (!m.over) {
@@ -61,6 +66,11 @@ for (let i = 0; i < armies.length; i++)
       const score = r.winner === "draw" ? 0.5 : r.winner === iTeam ? 1 : 0
       share[i][j] += score / games
       share[j][i] += (1 - score) / games
+      const tally = onMap.get(map)!
+      tally.wins[i] += score
+      tally.wins[j] += 1 - score
+      tally.games[i]++
+      tally.games[j]++
       total++
       length += r.time
       ends[r.by]++
@@ -95,6 +105,10 @@ const report = {
   comebacks: decided ? Math.round((100 * comebacks) / decided) : 0,
   /** how the games ended, as shares: one side wiped out, the hill held, or time */
   ends: { rout: Math.round((100 * ends.rout) / total), hill: Math.round((100 * ends.hill) / total), time: Math.round((100 * ends.time) / total) },
+  /** each platoon's mean on each map played */
+  byMap: Object.fromEntries(
+    [...onMap].filter(([, t]) => t.games.some((g) => g)).map(([map, t]) => [map, Object.fromEntries(armies.map((a, i) => [a.name, Math.round((100 * t.wins[i]) / t.games[i])]))]),
+  ),
   valuePerPoint: Object.fromEntries(KINDS.filter((k) => worth.has(k)).map((k) => [k, Math.round(worth.get(k)!.value / worth.get(k)!.points)])),
 }
 
@@ -110,4 +124,6 @@ else {
   console.log(`went to time ${report.timeouts}%, draws ${report.draws}%, comebacks ${report.comebacks}% of decided games`)
   console.log(`ended by rout ${report.ends.rout}%, by the hill ${report.ends.hill}%, by time ${report.ends.time}%`)
   console.log(`value (damage + healing) per point: ${Object.entries(report.valuePerPoint).map(([k, v]) => `${k} ${v}`).join(", ")}`)
+  console.log(`\nmean by map:`)
+  for (const [map, row] of Object.entries(report.byMap)) console.log(`  ${map.padEnd(6)} ${Object.entries(row).map(([k, v]) => `${k.slice(0, 6)} ${v}%`).join(", ")}`)
 }
