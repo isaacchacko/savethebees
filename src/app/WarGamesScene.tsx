@@ -7,6 +7,12 @@ import * as THREE from "three"
 const LINES = 320
 
 const BLUE = 0x3f5f8f
+const UP = new THREE.Vector3(0, 1, 0)
+/** The x of the wall's face toward the tank. */
+const WALL_FACE = 2.35
+const SHELL_SPEED = 14
+/** Where the blue marine strafes from. */
+const STRAFE_FROM = new THREE.Vector3(-2, 0, -3.5)
 const RED = 0x8f3f36
 const SKY = 0x9fb2bf
 
@@ -222,7 +228,7 @@ function turret(team: number) {
 function wall() {
   const g = new THREE.Group()
   for (let i = 0; i < 3; i++) {
-    const b = box(0.7, 1.05 + Math.random() * 0.15, 1.95, 0x8a8a82, 0, 0.5, (i - 1) * 2)
+    const b = box(0.7, 1.35 + Math.random() * 0.15, 1.95, 0x8a8a82, 0, 0.68, (i - 1) * 2)
     b.rotation.y = (Math.random() - 0.5) * 0.08
     g.add(b)
   }
@@ -281,13 +287,14 @@ export default function WarGamesScene() {
       const b = blob(r)
       b.position.set(x, 0.02, z)
       scene.add(b)
+      o.userData.blob = b
       return o
     }
 
     const barrier = place(wall(), 2, 0, 0)
     const gun = place(turret(BLUE), 0, -0.5)
     const engineer = place(soldier(BLUE, "engineer"), 0.6, 3.4)
-    const marineA = place(soldier(BLUE, "marine"), -2, -3.5)
+    const marineA = place(soldier(BLUE, "marine"), STRAFE_FROM.x, STRAFE_FROM.z)
     const techA = place(soldier(BLUE, "tech"), -5, 1.5)
     const beetle = place(scarab(RED), 9, 0.5, 1.5)
     const marineB1 = place(soldier(RED, "marine"), 6.5, -6)
@@ -319,7 +326,11 @@ export default function WarGamesScene() {
       at.updateWorldMatrix(true, false)
       return at.localToWorld(point.clone())
     }
-    const tracer = (from: THREE.Vector3, to: THREE.Vector3, color = 0xffe08a) => {
+    const tracer = (from: THREE.Vector3, aim: THREE.Vector3, color = 0xffe08a, miss = false) => {
+      // a miss goes wide of the target and carries on past it
+      const to = miss
+        ? from.clone().add(aim.clone().sub(from).normalize().applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * 0.08).multiplyScalar(from.distanceTo(aim) + 6))
+        : aim
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color }))
       m.position.copy(from).lerp(to, 0.5)
       m.lookAt(to)
@@ -344,9 +355,17 @@ export default function WarGamesScene() {
       const blast = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xffd070 }))
       blast.position.copy(from)
       add(blast, 0.1)
-      const to = new THREE.Vector3(2.3, 0.7, (Math.random() - 0.5) * 3)
+      // straight down the barrel: to the wall's face if the line meets it, else on out of the field
+      const breech = beetle.userData.tip.at.localToWorld(new THREE.Vector3(0, 0.02, 0))
+      const dir = from.clone().sub(breech).normalize()
+      const along = dir.x < 0 ? (WALL_FACE - from.x) / dir.x : Infinity
+      const meet = from.clone().addScaledVector(dir, along)
+      const hit = along < 30 && Math.abs(meet.z) < 3 && meet.y < 1.35
+      const to = hit ? meet : from.clone().addScaledVector(dir, 30)
       const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffb040 }))
-      add(s, 0.45, (k) => s.position.copy(from).lerp(to, k).setY(THREE.MathUtils.lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * 1.2))
+      const flight = from.distanceTo(to) / SHELL_SPEED
+      add(s, flight, (k) => s.position.copy(from).lerp(to, k))
+      if (!hit) return
       setTimeout(() => {
         const boom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true }))
         boom.position.copy(to)
@@ -355,7 +374,7 @@ export default function WarGamesScene() {
           ;(boom.material as THREE.MeshBasicMaterial).opacity = 1 - k
         })
         shake = 0.25
-      }, 450)
+      }, flight * 1000)
     }
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120)
@@ -403,26 +422,34 @@ export default function WarGamesScene() {
       }
       camera.lookAt(4.5, 0.8, 0)
 
+      // the blue marine strafes across the red marine's line of fire
+      const across = new THREE.Vector3().subVectors(marineB1.position, STRAFE_FROM).normalize().applyAxisAngle(UP, Math.PI / 2)
+      const sway = Math.sin(t * 1.6)
+      marineA.position.copy(STRAFE_FROM).addScaledVector(across, sway * 1.4)
+      marineA.userData.blob.position.set(marineA.position.x, 0.02, marineA.position.z)
+      face(marineA, beetle)
+      const strafing = Math.abs(Math.cos(t * 1.6)) > 0.5
       for (const s of [engineer, marineA, techA, marineB1, marineB2, techB]) {
         s.userData.body.position.y = Math.sin(t * 2 + s.position.x) * 0.02
       }
       beetle.userData.rumble(t, dt)
-      beetle.userData.turret.rotation.y = Math.sin(t * 0.4) * 0.12
+      beetle.userData.turret.rotation.y = Math.sin(t * 0.4) * 0.25
       const aim = Math.atan2(marineB1.position.x - gun.position.x, marineB1.position.z - gun.position.z)
       gun.userData.head.rotation.y = aim + Math.sin(t * 1.3) * 0.25
 
       // marines fire in bursts, the turret steady, the scarab once a reload
       if ((timers.a -= dt) < 0) {
-        tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)))
+        tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)), undefined, Math.random() < 0.15)
         timers.a = Math.random() < 0.3 ? 1.2 : 0.18
       }
       if ((timers.b -= dt) < 0) {
-        tracer(tip(marineB1), muzzle(marineA, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)))
+        // a target that's strafing is hard to hit; one standing still, easy
+        tracer(tip(marineB1), muzzle(marineA, 0.9), undefined, Math.random() < (strafing ? 0.75 : 0.15))
         tracer(tip(marineB2), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random()))
         timers.b = Math.random() < 0.3 ? 1.4 : 0.22
       }
       if ((timers.t -= dt) < 0) {
-        tracer(tip(gun), muzzle(marineB1, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)), 0xa8e0ff)
+        tracer(tip(gun), muzzle(marineB1, 0.9), 0xa8e0ff, Math.random() < 0.2)
         timers.t = 0.35
       }
       if ((timers.s -= dt) < 0) {
