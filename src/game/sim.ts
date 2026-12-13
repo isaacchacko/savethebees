@@ -55,27 +55,37 @@ export const STATS: Record<Kind, Stats> = {
   tech: { hp: 80, speed: 1.9, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 16, cone: 2.1, clearance: 0 },
 }
 
-/** Words the engine turns into numbers. */
-const HURT = 0.7
-const DYING = 0.3
-const HEAL_RATE = 16
-const REPAIR_RATE = 20
-const REACH = 1.6
-const SHOUT_REACH = 18
-const SHOUT_TIME = 1
-const HEARD_FOR = 6
-const FORTIFY_TIME = 0.6
-const SPLASH_DAMAGE = 30
-const CRATER = 1
-const NEAR = 3
-const ALONE = 6
-const CROWD = 10
-const WALL_REACH = 8
-/** how tall an engineer builds above the ground it stands on, in cells: enough to stop shots, sight and feet */
-const WALL_CELLS = 3
-/** the height, in cells, that stops a unit stepping over and a shot at chest height: a wall's first course */
-const BLOCK_CELLS = 2
-const DECIDE_EVERY = 0.25
+/**
+ * Words the engine turns into numbers, and the other numbers that balance the
+ * game. One object, so a balance run can change any of them before a match.
+ */
+export const RULES = {
+  /** below this share of health a unit is hurt, and below the next, dying */
+  hurt: 0.7,
+  dying: 0.3,
+  healRate: 16,
+  repairRate: 20,
+  /** how close a tech or engineer has to be to mend someone */
+  reach: 1.6,
+  shoutReach: 18,
+  shoutTime: 1,
+  heardFor: 6,
+  fortifyTime: 0.6,
+  splashDamage: 30,
+  /** a crater's radius */
+  crater: 1,
+  /** within this, a unit sees all round it, not just in its cone */
+  near: 3,
+  alone: 6,
+  crowd: 10,
+  /** how far a walled-off line runs each side of its middle */
+  wallReach: 8,
+  /** how tall an engineer builds above the ground, in cells: enough to stop shots, sight and feet */
+  wallCells: 3,
+  /** the height, in cells, that stops a unit stepping over and a shot at chest height: a wall's first course */
+  blockCells: 2,
+  decideEvery: 0.25,
+}
 export const STEP = 1 / 30
 export const LIMIT = 180
 
@@ -351,7 +361,7 @@ export class Match {
     const d = this.dist(u, o)
     if (d > STATS[u.kind].vision) return false
     const facing = u.kind === "tank" ? u.yaw + u.turret : u.yaw
-    if (d > NEAR && Math.abs(wrap(Math.atan2(o.x - u.x, o.z - u.z) - facing)) > STATS[u.kind].cone) return false
+    if (d > RULES.near && Math.abs(wrap(Math.atan2(o.x - u.x, o.z - u.z) - facing)) > STATS[u.kind].cone) return false
     // its head, or failing that its chest, in plain view
     for (const point of [this.head(o), this.chest(o)]) {
       const p = this.probe(this.eye(u), point, u)
@@ -384,13 +394,13 @@ export class Match {
     if (!t || t.side === "me") return u
     if (t.side === "heard") {
       const h = u.heard.get(t.topic!)
-      const o = h && this.time - h.t <= HEARD_FOR && h.target !== undefined ? this.units[h.target] : undefined
+      const o = h && this.time - h.t <= RULES.heardFor && h.target !== undefined ? this.units[h.target] : undefined
       return o && this.alive(o) ? o : undefined
     }
     let pool = this.units.filter((o) => o !== u && this.alive(o) && (t.side === "ally" ? o.team === u.team : o.team !== u.team))
     if (t.kind) pool = pool.filter((o) => o.kind === t.kind)
-    if (t.health === "hurt") pool = pool.filter((o) => o.hp / STATS[o.kind].hp < HURT)
-    if (t.health === "dying") pool = pool.filter((o) => o.hp / STATS[o.kind].hp < DYING)
+    if (t.health === "hurt") pool = pool.filter((o) => o.hp / STATS[o.kind].hp < RULES.hurt)
+    if (t.health === "dying") pool = pool.filter((o) => o.hp / STATS[o.kind].hp < RULES.dying)
     if (t.side === "enemy") pool = pool.filter((o) => this.sees(u, o))
     if (!pool.length) return undefined
     const score = (o: Unit) =>
@@ -408,22 +418,22 @@ export class Match {
     const share = (o: Unit) => o.hp / STATS[o.kind].hp
     if ("heard" in c) {
       const h = u.heard.get(c.heard)
-      return !!h && this.time - h.t <= HEARD_FOR
+      return !!h && this.time - h.t <= RULES.heardFor
     }
     if ("self" in c) {
       const gun = STATS[u.kind].gun
       switch (c.self) {
-        case "dying": return share(u) < DYING
-        case "hurt": return share(u) < HURT
-        case "fresh": return share(u) >= HURT
+        case "dying": return share(u) < RULES.dying
+        case "hurt": return share(u) < RULES.hurt
+        case "fresh": return share(u) >= RULES.hurt
         case "reloading": return !!gun && u.ammo < 1
         case "ready": return !!gun && u.ammo >= 1
         case "incoming": return this.shots.some((p) => p.at === u.id)
-        case "alone": return !this.units.some((o) => o !== u && this.alive(o) && o.team === u.team && this.dist(u, o) < ALONE)
+        case "alone": return !this.units.some((o) => o !== u && this.alive(o) && o.team === u.team && this.dist(u, o) < RULES.alone)
         case "outnumbered":
         case "outnumbering": {
           const foes = this.units.filter((o) => this.alive(o) && o.team !== u.team && this.sees(u, o)).length
-          const friends = this.units.filter((o) => this.alive(o) && o.team === u.team && this.dist(u, o) < CROWD).length
+          const friends = this.units.filter((o) => this.alive(o) && o.team === u.team && this.dist(u, o) < RULES.crowd).length
           return c.self === "outnumbered" ? foes > friends : friends > foes && foes > 0
         }
       }
@@ -443,9 +453,9 @@ export class Match {
       case "ready": return !!STATS[o.kind].gun && o.ammo >= 1
       case "about to fire": return this.aboutToFire(o)
       case "aiming at me": return o.act?.action.verb === "shoot" && o.act.target === u.id
-      case "dying": return share(o) < DYING
-      case "hurt": return share(o) < HURT
-      case "fresh": return share(o) >= HURT
+      case "dying": return share(o) < RULES.dying
+      case "hurt": return share(o) < RULES.hurt
+      case "fresh": return share(o) >= RULES.hurt
       case "exposed": return this.lineOfFire(u, o) === "clear"
       case "covered": return this.lineOfFire(u, o) === "cover"
     }
@@ -619,7 +629,7 @@ export class Match {
     if (i < 0 || k < 0 || i >= t.nx || k >= t.nz) return false
     if (this.units.some((v) => this.alive(v) && this.dist(v, { x, z }) < STATS[v.kind].radius + t.cell)) return false
     const top = t.top(i, k)
-    if (top - floor >= WALL_CELLS) return false
+    if (top - floor >= RULES.wallCells) return false
     if (!t.set(i, top + 1, k, FORT)) return false
     const c = t.centerOf(i, top + 1, k)
     this.events.push({ kind: "build", x: c.x, y: c.y, z: c.z })
@@ -639,7 +649,7 @@ export class Match {
     const p = o ?? a.point
     const toward = p ? { dx: p.x - u.x, dz: p.z - u.z, d: this.dist(u, p) } : { dx: 0, dz: 0, d: 0 }
     const facing = p ? Math.atan2(toward.dx, toward.dz) : u.yaw
-    const range = s.gun ? s.gun.max : REACH
+    const range = s.gun ? s.gun.max : RULES.reach
     const flip = () => {
       u.strafe = u.strafe === 1 ? -1 : 1
       u.strafeT = 0
@@ -724,23 +734,23 @@ export class Match {
       }
       case "repair":
       case "heal": {
-        if (toward.d > REACH + STATS[o!.kind].radius) return void this.travel(u, o!.x, o!.z)
+        if (toward.d > RULES.reach + STATS[o!.kind].radius) return void this.travel(u, o!.x, o!.z)
         this.turnTo(u, facing, dt)
         const before = o!.hp
-        o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + (a.action.verb === "repair" ? REPAIR_RATE : HEAL_RATE) * dt)
+        o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + (a.action.verb === "repair" ? RULES.repairRate : RULES.healRate) * dt)
         u.healed += o!.hp - before
         return
       }
       case "shout":
-        if (a.t >= SHOUT_TIME) {
-          for (const l of this.units) if (this.alive(l) && this.dist(u, l) <= SHOUT_REACH) l.heard.set(a.action.topic!, { target: o?.id, t: this.time })
+        if (a.t >= RULES.shoutTime) {
+          for (const l of this.units) if (this.alive(l) && this.dist(u, l) <= RULES.shoutReach) l.heard.set(a.action.topic!, { target: o?.id, t: this.time })
           this.events.push({ kind: "shout", unit: u.id, topic: a.action.topic! })
           a.t = 0
         }
         return
       case "fortify between me and": {
         this.turnTo(u, facing, dt)
-        if (a.t < FORTIFY_TIME) return
+        if (a.t < RULES.fortifyTime) return
         a.t = 0
         const fx = u.x + (toward.dx / toward.d) * 1.1
         const fz = u.z + (toward.dz / toward.d) * 1.1
@@ -757,7 +767,7 @@ export class Match {
         // keep the line while it still stands between the engineer and what it walls off; a new one only if there's
         // none, it's far away, or the target has got round behind it
         const behind = line && p ? (p.x - line.x) * line.dx + (p.z - line.z) * line.dz < 0 : false
-        if (!line || this.dist(u, line) > WALL_REACH + 4 || behind) {
+        if (!line || this.dist(u, line) > RULES.wallReach + 4 || behind) {
           let x = u.x + dx * 1.5
           let z = u.z + dz * 1.5
           // fall in with an ally's line facing the same way close by, so the engineers build one barricade
@@ -778,9 +788,9 @@ export class Match {
         // the line goes up in courses: every column first to the height that stops feet and shots, then to full
         // height, which stops sight too; within a course, the unfinished column nearest the engineer is next
         let cell: { x: number; z: number } | undefined
-        for (const course of [BLOCK_CELLS, WALL_CELLS]) {
+        for (const course of [RULES.blockCells, RULES.wallCells]) {
           let best = Infinity
-          for (let n = -WALL_REACH / t.cell; n <= WALL_REACH / t.cell; n++) {
+          for (let n = -RULES.wallReach / t.cell; n <= RULES.wallReach / t.cell; n++) {
             const p = { x: w.x - w.dz * n * t.cell, z: w.z + w.dx * n * t.cell }
             const [i, , k] = t.cellOf(p.x, 0, p.z)
             if (i < 0 || k < 0 || i >= t.nx || k >= t.nz || t.top(i, k) - w.floor >= course) continue
@@ -797,7 +807,7 @@ export class Match {
         const stand = { x: cell.x - w.dx * 0.9, z: cell.z - w.dz * 0.9 }
         if (this.dist(u, stand) > 0.5) return void this.travel(u, stand.x, stand.z)
         this.turnTo(u, Math.atan2(cell.x - u.x, cell.z - u.z), dt)
-        if (a.t < FORTIFY_TIME) return
+        if (a.t < RULES.fortifyTime) return
         a.t = 0
         this.build(cell.x, cell.z, w.floor)
         return
@@ -871,10 +881,10 @@ export class Match {
       for (const o of this.units) {
         if (o === hit) continue
         const c = this.chest(o)
-        if (Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z) < p.gun.splash + STATS[o.kind].radius) hurt(o, SPLASH_DAMAGE)
+        if (Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z) < p.gun.splash + STATS[o.kind].radius) hurt(o, RULES.splashDamage)
       }
       // a crater: ground and walls within reach are blasted away, all but the bedrock
-      this.terrain.sphere(at.x, at.y, at.z, CRATER, (old, j) => (j === 0 ? old : EMPTY))
+      this.terrain.sphere(at.x, at.y, at.z, RULES.crater, (old, j) => (j === 0 ? old : EMPTY))
       this.events.push({ kind: "blast", ...at, big: true })
     } else if (!hit) this.events.push({ kind: "blast", ...at, big: false })
   }
@@ -897,7 +907,7 @@ export class Match {
     this.fireCache.clear()
     if (this.decideIn <= 0) {
       for (const u of this.units) if (this.alive(u)) this.decide(u)
-      this.decideIn = DECIDE_EVERY
+      this.decideIn = RULES.decideEvery
     }
     for (const u of this.units) if (this.alive(u)) this.act(u, STEP)
     this.move(STEP)
