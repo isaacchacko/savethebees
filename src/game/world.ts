@@ -118,6 +118,12 @@ export class Terrain {
     return -1
   }
 
+  /** The index of the top earth cell in a column, ignoring any wall built on it, or -1 if there's none. */
+  ground(i: number, k: number) {
+    for (let j = this.ny - 1; j >= 0; j--) if (this.get(i, j, k) === EARTH) return j
+    return -1
+  }
+
   /** The height of the ground's surface over a point. */
   surface(x: number, z: number) {
     const [i, , k] = this.cellOf(x, 0, z)

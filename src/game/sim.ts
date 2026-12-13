@@ -73,6 +73,8 @@ const CROWD = 10
 const WALL_REACH = 8
 /** how tall an engineer builds above the ground it stands on, in cells: enough to stop shots, sight and feet */
 const WALL_CELLS = 3
+/** the height, in cells, that stops a unit stepping over and a shot at chest height: a wall's first course */
+const BLOCK_CELLS = 2
 const DECIDE_EVERY = 0.25
 export const STEP = 1 / 30
 export const LIMIT = 180
@@ -107,7 +109,8 @@ export interface Unit {
   want?: { dx: number; dz: number; face?: number }
   fall: number
   cover?: { x: number; z: number }
-  anchor?: { x: number; z: number; dx: number; dz: number }
+  /** the ground level of the line is read once, before the first cell goes in, so the wall can't raise its own floor */
+  anchor?: { x: number; z: number; dx: number; dz: number; floor: number }
   route?: { gx: number; gz: number; points: { x: number; y: number; z: number }[]; version: number; t: number }
   body: RAPIER.RigidBody
   collider: RAPIER.Collider
@@ -727,27 +730,39 @@ export class Match {
         this.turnTo(u, facing, dt)
         if (a.t < FORTIFY_TIME) return
         a.t = 0
-        const floor = this.terrain.cellOf(u.x, u.y + 0.05, u.z)[1] - 1
-        this.build(u.x + (toward.dx / toward.d) * 1.1, u.z + (toward.dz / toward.d) * 1.1, floor)
+        const fx = u.x + (toward.dx / toward.d) * 1.1
+        const fz = u.z + (toward.dz / toward.d) * 1.1
+        const [i, , k] = this.terrain.cellOf(fx, 0, fz)
+        this.build(fx, fz, this.terrain.ground(Math.max(0, Math.min(this.terrain.nx - 1, i)), Math.max(0, Math.min(this.terrain.nz - 1, k))))
         return
       }
       case "wall off": {
         // a line across the way the target would come, built out from its middle, a cell at a time
+        const t = this.terrain
         if (!u.anchor) {
           const d = toward.d || 1
-          u.anchor = { x: u.x + (toward.dx / d) * 1.5, z: u.z + (toward.dz / d) * 1.5, dx: toward.dx / d, dz: toward.dz / d }
+          const x = u.x + (toward.dx / d) * 1.5
+          const z = u.z + (toward.dz / d) * 1.5
+          const [i, , k] = t.cellOf(x, 0, z)
+          // the earth under the line, not any wall already standing on it
+          const floor = t.ground(Math.max(0, Math.min(t.nx - 1, i)), Math.max(0, Math.min(t.nz - 1, k)))
+          u.anchor = { x, z, dx: toward.dx / d, dz: toward.dz / d, floor }
         }
         const w = u.anchor
-        const t = this.terrain
-        const floor = this.nav.top(...([t.cellOf(w.x, 0, w.z)[0], t.cellOf(w.x, 0, w.z)[2]].map((v, n) => Math.max(0, Math.min((n ? t.nz : t.nx) - 1, v))) as [number, number]))
+        const floor = w.floor
+        // the line goes up in courses: first every column to the height that stops feet and shots, out from the
+        // middle, so the line closes end to end; then every column to full height, which stops sight too
         let cell: { x: number; z: number } | undefined
-        for (let n = 0; n <= (WALL_REACH / t.cell) * 2 && !cell; n++) {
-          const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * t.cell
-          const p = { x: w.x - w.dz * off, z: w.z + w.dx * off }
-          const [i, , k] = t.cellOf(p.x, 0, p.z)
-          if (i < 0 || k < 0 || i >= t.nx || k >= t.nz || t.top(i, k) - floor >= WALL_CELLS) continue
-          if (this.units.some((v) => this.alive(v) && this.dist(v, p) < STATS[v.kind].radius + t.cell)) continue
-          cell = p
+        for (const course of [BLOCK_CELLS, WALL_CELLS]) {
+          for (let n = 0; n <= (WALL_REACH / t.cell) * 2 && !cell; n++) {
+            const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * t.cell
+            const p = { x: w.x - w.dz * off, z: w.z + w.dx * off }
+            const [i, , k] = t.cellOf(p.x, 0, p.z)
+            if (i < 0 || k < 0 || i >= t.nx || k >= t.nz || t.top(i, k) - floor >= course) continue
+            if (this.units.some((v) => this.alive(v) && this.dist(v, p) < STATS[v.kind].radius + t.cell)) continue
+            cell = p
+          }
+          if (cell) break
         }
         if (!cell) return
         const stand = { x: cell.x - w.dx * 0.9, z: cell.z - w.dz * 0.9 }
