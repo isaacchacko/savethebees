@@ -2,17 +2,19 @@
 
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
+import { EARTH, EMPTY, FORT, Voxels } from "./voxels"
 
 /** Lines the scene renders at, before the CRT pass scales it up. */
 const LINES = 320
 
 const BLUE = 0x3f5f8f
 const UP = new THREE.Vector3(0, 1, 0)
-/** The x of the wall's face toward the tank. */
-const WALL_FACE = 2.35
-const SHELL_SPEED = 14
+const SHELL_SPEED = 6
+const BULLET_SPEED = 9
+/** The wall the engineer keeps up: fortified cells this side of the field. */
+const WALL = { x: [2, 3], z: [-3, 3], top: 1.5 }
 /** Where the blue marine strafes from. */
-const STRAFE_FROM = new THREE.Vector3(-2, 0, -3.5)
+const STRAFE_FROM = new THREE.Vector3(-1, 0, -6.5)
 const RED = 0x8f3f36
 const SKY = 0x9fb2bf
 
@@ -86,33 +88,38 @@ const CRT = {
     }`,
 }
 
-/** Rolling hills around a flat field, each face its own shade of grass, dirt or rock. */
+/** The hills' surface: flat around the field, rolling out beyond it. */
+const height = (x: number, z: number) => {
+  const r = Math.hypot(x - 2, z)
+  const hills = Math.sin(x * 0.32) * Math.cos(z * 0.27) * 2.2 + Math.sin(x * 0.8 + z * 0.6) * 0.6 + 1.2
+  return hills * THREE.MathUtils.smoothstep(r, 11, 22)
+}
+
+const inWall = (p: THREE.Vector3) => p.x > WALL.x[0] && p.x < WALL.x[1] && p.z > WALL.z[0] && p.z < WALL.z[1] && p.y < WALL.top
+
+/** Earth up to the hills, the engineer's wall fortified on top, each face shaded by what it's made of and how it faces. */
 function terrain() {
-  const geo = new THREE.PlaneGeometry(80, 80, 40, 40).toNonIndexed()
-  geo.rotateX(-Math.PI / 2)
-  const pos = geo.attributes.position
-  const height = (x: number, z: number) => {
-    const r = Math.hypot(x - 2, z)
-    const hills = Math.sin(x * 0.32) * Math.cos(z * 0.27) * 2.2 + Math.sin(x * 0.8 + z * 0.6) * 0.6 + 1.2
-    return hills * THREE.MathUtils.smoothstep(r, 11, 22) - 0.05 + Math.sin(x * 3.1 + z * 2.3) * 0.06
-  }
-  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
-  const colors = new Float32Array(pos.count * 3)
-  const c = new THREE.Color()
-  for (let i = 0; i < pos.count; i += 3) {
-    const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
-    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3
-    const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
-    const near = Math.hypot(x - 2, z) < 11
-    if (y > 2.4) c.set(0x7d7468)
-    else if (near && Math.random() < 0.15) c.set(0x7a6447)
-    else c.set(0x5f7d3b)
-    c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.06)
-    for (let k = 0; k < 3; k++) c.toArray(colors, (i + k) * 3)
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3))
-  geo.computeVertexNormals()
-  return { ground: new THREE.Mesh(geo, ps1(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))), height }
+  const shade = new THREE.Color()
+  const ground = new Voxels(
+    new THREE.Vector3(-27.5, -2, -32),
+    new THREE.Vector3(64, 8, 64),
+    0.5,
+    ps1(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })),
+    (n, at, fill) => {
+      // the same face always gets the same jitter, so a remesh doesn't make the ground flicker
+      const jitter = Math.sin(at.x * 12.9898 + at.y * 78.233 + at.z * 37.719) * 43758.5453
+      const r = jitter - Math.floor(jitter)
+      if (fill === FORT) shade.set(0x8a8a82)
+      else if (n.y < 0.6) shade.set(at.y > 2.4 ? 0x7d7468 : 0x7a6447)
+      else if (at.y > 2.4) shade.set(0x7d7468)
+      // worn patches in the field: broad, soft-edged, the same on every remesh
+      else shade.set(Math.sin(at.x * 0.55) * Math.cos(at.z * 0.45) + Math.sin(at.x * 0.21 + at.z * 0.33) > 1.25 && Math.hypot(at.x - 2, at.z) < 11 ? 0x7a6447 : 0x5f7d3b)
+      return shade.offsetHSL(0, 0, (r - 0.5) * 0.06)
+    },
+  )
+  ground.fill((c) => (c.y < height(c.x, c.z) ? EARTH : inWall(c) ? FORT : EMPTY))
+  ground.meshAll()
+  return ground
 }
 
 function pine(x: number, z: number, y: number) {
@@ -225,16 +232,6 @@ function turret(team: number) {
   return g
 }
 
-function wall() {
-  const g = new THREE.Group()
-  for (let i = 0; i < 3; i++) {
-    const b = box(0.7, 1.35 + Math.random() * 0.15, 1.95, 0x8a8a82, 0, 0.68, (i - 1) * 2)
-    b.rotation.y = (Math.random() - 0.5) * 0.08
-    g.add(b)
-  }
-  return g
-}
-
 /** A reload bar that floats above a unit and always faces the camera: a dark track, and a fill that grows to full before the shot. */
 function meter() {
   const g = new THREE.Group()
@@ -278,8 +275,8 @@ export default function WarGamesScene() {
     sun.position.set(-10, 18, 8)
     scene.add(sun)
 
-    const { ground, height } = terrain()
-    scene.add(ground)
+    const ground = terrain()
+    scene.add(ground.group)
     for (let i = 0; i < 26; i++) {
       const a = Math.random() * Math.PI * 2
       const r = 13 + Math.random() * 14
@@ -290,7 +287,9 @@ export default function WarGamesScene() {
     for (let i = 0; i < 10; i++) {
       const a = Math.random() * Math.PI * 2
       const r = 8 + Math.random() * 6
-      const rock = mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.5), 0x7d7468, 2 + Math.cos(a) * r, 0.1, Math.sin(a) * r)
+      const rx = 2 + Math.cos(a) * r
+      const rz = Math.sin(a) * r
+      const rock = mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.5), 0x7d7468, rx, height(rx, rz) + 0.1, rz)
       rock.rotation.set(Math.random(), Math.random(), Math.random())
       scene.add(rock)
     }
@@ -305,8 +304,9 @@ export default function WarGamesScene() {
       return o
     }
 
-    const barrier = place(wall(), 2, 0, 0)
-    const gun = place(turret(BLUE), 0, -0.5)
+    const barrier = new THREE.Object3D()
+    barrier.position.set((WALL.x[0] + WALL.x[1]) / 2, 0, 0)
+    const gun = place(turret(BLUE), 0.8, -4.3)
     const engineer = place(soldier(BLUE, "engineer"), 0.6, 3.4)
     const marineA = place(soldier(BLUE, "marine"), STRAFE_FROM.x, STRAFE_FROM.z)
     const techA = place(soldier(BLUE, "tech"), -5, 1.5)
@@ -340,25 +340,26 @@ export default function WarGamesScene() {
       at.updateWorldMatrix(true, false)
       return at.localToWorld(point.clone())
     }
+    /** A bullet: a short streak that flies from the muzzle, slow enough to watch, and stops at the first solid cell. */
     const tracer = (from: THREE.Vector3, aim: THREE.Vector3, color = 0xffe08a, miss = false) => {
       // a miss goes wide of the target and carries on past it
-      const to = miss
-        ? from.clone().add(aim.clone().sub(from).normalize().applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * 0.08).multiplyScalar(from.distanceTo(aim) + 6))
-        : aim
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color }))
-      m.position.copy(from).lerp(to, 0.5)
-      m.lookAt(to)
-      m.scale.z = from.distanceTo(to)
-      add(m, 0.07)
+      const dir = aim.clone().sub(from).normalize()
+      if (miss) dir.applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * 0.08)
+      const reach = from.distanceTo(aim) + (miss ? 6 : 0)
+      const stop = ground.cast(from, dir, reach)
+      const to = stop ?? from.clone().addScaledVector(dir, reach)
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.5), new THREE.MeshBasicMaterial({ color }))
+      m.lookAt(dir)
+      add(m, from.distanceTo(to) / BULLET_SPEED, (k) => m.position.copy(from).lerp(to, k))
       const flash = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }))
       flash.position.copy(from)
-      add(flash, 0.06)
+      add(flash, 0.1)
     }
     const shout = (o: THREE.Object3D, color: number) => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 12), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide }))
       ring.rotation.x = -Math.PI / 2
       ring.position.set(o.position.x, 0.06, o.position.z)
-      add(ring, 2.2, (k) => {
+      add(ring, 3.2, (k) => {
         ring.scale.setScalar(0.3 + k * 6)
         ;(ring.material as THREE.MeshBasicMaterial).opacity = 1 - k
       })
@@ -369,26 +370,52 @@ export default function WarGamesScene() {
       const blast = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xffd070 }))
       blast.position.copy(from)
       add(blast, 0.1)
-      // straight down the barrel: to the wall's face if the line meets it, else on out of the field
+      // straight down the barrel, no drop, to the first solid cell it meets
       const breech = beetle.userData.tip.at.localToWorld(new THREE.Vector3(0, 0.02, 0))
       const dir = from.clone().sub(breech).normalize()
-      const along = dir.x < 0 ? (WALL_FACE - from.x) / dir.x : Infinity
-      const meet = from.clone().addScaledVector(dir, along)
-      const hit = along < 30 && Math.abs(meet.z) < 3 && meet.y < 1.35
-      const to = hit ? meet : from.clone().addScaledVector(dir, 30)
+      const hit = ground.cast(from, dir, 30)
+      const to = hit ?? from.clone().addScaledVector(dir, 30)
       const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffb040 }))
       const flight = from.distanceTo(to) / SHELL_SPEED
       add(s, flight, (k) => s.position.copy(from).lerp(to, k))
       if (!hit) return
       setTimeout(() => {
+        if (!alive) return
+        ground.crater(hit, 0.9)
         const boom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true }))
-        boom.position.copy(to)
-        add(boom, 0.5, (k) => {
+        boom.position.copy(hit)
+        add(boom, 0.6, (k) => {
           boom.scale.setScalar(1 + k * 3)
           ;(boom.material as THREE.MeshBasicMaterial).opacity = 1 - k
         })
         shake = 0.25
       }, flight * 1000)
+    }
+
+    /** The engineer fortifies: one cleared cell of the wall, the nearest to it, filled back in. */
+    const fortify = () => {
+      const [i0, , k0] = ground.cellOf(new THREE.Vector3(WALL.x[0], 0, WALL.z[0]))
+      const [i1, j1, k1] = ground.cellOf(new THREE.Vector3(WALL.x[1], WALL.top, WALL.z[1]))
+      let best: [number, number, number] | undefined
+      let near = Infinity
+      for (let k = k0; k <= k1; k++)
+        for (let i = i0; i <= i1; i++)
+          for (let j = 0; j <= j1; j++) {
+            const c = ground.centerOf(i, j, k)
+            if (!inWall(c) || c.y < 0 || ground.get(i, j, k) !== EMPTY) continue
+            // fill from the bottom up, so the wall never floats
+            const d = c.distanceTo(engineer.position) + c.y * 4
+            if (d < near) {
+              near = d
+              best = [i, j, k]
+            }
+          }
+      if (!best) return
+      ground.set(...best, FORT)
+      ground.remeshAround(best[0], best[2], 1)
+      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0x9fe0ff }))
+      spark.position.copy(ground.centerOf(...best))
+      add(spark, 0.4, (k) => spark.scale.setScalar(1 + k * 2))
     }
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120)
@@ -418,30 +445,30 @@ export default function WarGamesScene() {
     observer.observe(el)
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-    const timers = { m: 0 }
+    const timers = { m: 0, f: 2 }
     let strafing = false
     const shooters = [
       {
         unit: marineA,
-        reload: 0.5,
+        reload: 2.2,
         height: 2.0,
         fire: () => tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)), undefined, Math.random() < 0.15),
       },
       {
         unit: marineB1,
-        reload: 0.55,
+        reload: 2.4,
         height: 2.0,
         // a target that's strafing is hard to hit; one standing still, easy
         fire: () => tracer(tip(marineB1), muzzle(marineA, 0.9), undefined, Math.random() < (strafing ? 0.75 : 0.15)),
       },
       {
         unit: marineB2,
-        reload: 0.6,
+        reload: 2.6,
         height: 2.0,
         fire: () => tracer(tip(marineB2), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random())),
       },
-      { unit: gun, reload: 0.7, height: 1.75, fire: () => tracer(tip(gun), muzzle(marineB1, 0.9), 0xa8e0ff, Math.random() < 0.2) },
-      { unit: beetle, reload: 3, height: 2.3, fire: () => shell() },
+      { unit: gun, reload: 3, height: 1.75, fire: () => tracer(tip(gun), muzzle(marineB1, 0.9), 0xa8e0ff, Math.random() < 0.2) },
+      { unit: beetle, reload: 7, height: 2.3, fire: () => shell() },
     ].map((sh, i) => {
       const bar = meter()
       scene.add(bar)
@@ -467,18 +494,18 @@ export default function WarGamesScene() {
 
       // the blue marine strafes across the red marine's line of fire
       const across = new THREE.Vector3().subVectors(marineB1.position, STRAFE_FROM).normalize().applyAxisAngle(UP, Math.PI / 2)
-      const sway = Math.sin(t * 1.6)
+      const sway = Math.sin(t * 0.7)
       marineA.position.copy(STRAFE_FROM).addScaledVector(across, sway * 1.4)
       marineA.userData.blob.position.set(marineA.position.x, 0.02, marineA.position.z)
       face(marineA, beetle)
-      strafing = Math.abs(Math.cos(t * 1.6)) > 0.5
+      strafing = Math.abs(Math.cos(t * 0.7)) > 0.5
       for (const s of [engineer, marineA, techA, marineB1, marineB2, techB]) {
         s.userData.body.position.y = Math.sin(t * 2 + s.position.x) * 0.02
       }
       beetle.userData.rumble(t, dt)
-      beetle.userData.turret.rotation.y = Math.sin(t * 0.4) * 0.25
+      beetle.userData.turret.rotation.y = Math.sin(t * 0.2) * 0.25
       const aim = Math.atan2(marineB1.position.x - gun.position.x, marineB1.position.z - gun.position.z)
-      gun.userData.head.rotation.y = aim + Math.sin(t * 1.3) * 0.25
+      gun.userData.head.rotation.y = aim + Math.sin(t * 0.6) * 0.2
 
       // each shooter's bar fills through its reload, and it fires when the bar is full
       for (const sh of shooters) {
@@ -494,10 +521,14 @@ export default function WarGamesScene() {
         sh.bar.position.set(sh.unit.position.x, sh.height, sh.unit.position.z)
         sh.bar.quaternion.copy(camera.quaternion)
       }
+      if ((timers.f -= dt) < 0) {
+        fortify()
+        timers.f = 1.2
+      }
       if ((timers.m -= dt) < 0) {
         shout(techA, 0x9fe0ff)
-        setTimeout(() => shout(techB, 0xffb0a0), 1100)
-        timers.m = 2.4
+        setTimeout(() => shout(techB, 0xffb0a0), 2000)
+        timers.m = 4
       }
 
       for (let i = fx.length - 1; i >= 0; i--) {
@@ -531,6 +562,7 @@ export default function WarGamesScene() {
           ;(o.material as THREE.Material).dispose()
         }
       })
+      ground.dispose()
       target.dispose()
       crt.dispose()
       renderer.dispose()
