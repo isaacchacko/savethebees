@@ -96,14 +96,14 @@ export default function Computer() {
           </header>
           <WarGamesScene />
           <dl>
-            <dt>Engineer</dt>
-            <dd>builds turrets and walls</dd>
             <dt>Marine</dt>
             <dd>shoots, and moves and fires quickest</dd>
-            <dt>Scarab</dt>
-            <dd>shoots, and breaks walls and turrets</dd>
+            <dt>Tank</dt>
+            <dd>shells from range, and blasts craters in walls and ground</dd>
+            <dt>Engineer</dt>
+            <dd>builds walls and repairs tanks</dd>
             <dt>Tech</dt>
-            <dd>heals, and is the only one who can shout</dd>
+            <dd>heals soldiers, and is the only one who can shout</dd>
           </dl>
         </section>
       )}
