@@ -287,8 +287,9 @@ export class Match {
         const pz = side * (z + (this.rand() - 0.5) * 2)
         this.spawn(team, u.kind, u.program, px, pz)
       })
-    lay(front, 19)
-    lay(back, 21)
+    // clear of the hills at the field's ends, so even a tank has flat ground to start on
+    lay(front, 17)
+    lay(back, 19)
   }
 
   private spawn(team: 0 | 1, kind: Kind, program: string, x: number, z: number) {
@@ -543,8 +544,12 @@ export class Match {
     const [i, , k] = t.cellOf(x, 0, z)
     const [i0, , k0] = t.cellOf(u.x, 0, u.z)
     if (i < 0 || k < 0 || i >= t.nx || k >= t.nz) return false
-    if ((i !== i0 || k !== k0) && Math.abs(this.nav.top(i, k) - this.nav.top(Math.max(0, Math.min(t.nx - 1, i0)), Math.max(0, Math.min(t.nz - 1, k0)))) > 1) return false
-    if (!this.nav.canStand(i, k, STATS[u.kind].clearance)) return false
+    const here = [Math.max(0, Math.min(t.nx - 1, i0)), Math.max(0, Math.min(t.nz - 1, k0))] as const
+    if ((i !== i0 || k !== k0) && Math.abs(this.nav.top(i, k) - this.nav.top(...here)) > 1) return false
+    // somewhere it can't stand is no place to step to, unless it's already stuck on such ground: then any step
+    // within the same cell, or onto ground it can stand on, lets it work its way out
+    const clear = STATS[u.kind].clearance
+    if (!this.nav.canStand(i, k, clear) && (this.nav.canStand(...here, clear) || i !== i0 || k !== k0)) return false
     const r = STATS[u.kind].radius
     return !this.units.some((o) => o !== u && this.alive(o) && Math.hypot(o.x - x, o.z - z) < r + STATS[o.kind].radius && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - u.x, o.z - u.z))
   }
