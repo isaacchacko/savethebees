@@ -92,7 +92,7 @@ export default function Computer() {
         <section className="war-games" aria-label="War Games">
           <header>
             <button className="war-games-close" aria-label="Close War Games" onClick={close} />
-            <h2>War Games</h2>
+            <h2 className="scanlined">War Games</h2>
           </header>
           <WarGamesScene />
           <dl>
@@ -102,7 +102,7 @@ export default function Computer() {
             <dd>shoots, and moves and fires quickest</dd>
             <dt>Scarab</dt>
             <dd>shoots, and breaks walls and turrets</dd>
-            <dt>Medic</dt>
+            <dt>Tech</dt>
             <dd>heals, and is the only one who can shout</dd>
           </dl>
         </section>

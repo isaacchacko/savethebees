@@ -71,14 +71,21 @@ main {
   padding: 2.5rem 0 4rem;
 }
 
-/* the title is set like danny5050's name: Helvetica Neue, regular, very tight */
+/* titles are heavy italic, cut by horizontal scanlines that scale with the type */
+h1,
+.scanlined {
+  font-style: italic;
+  font-weight: 800;
+  -webkit-mask: repeating-linear-gradient(#000 0 0.062em, #0000 0.062em 0.1em);
+  mask: repeating-linear-gradient(#000 0 0.062em, #0000 0.062em 0.1em);
+}
+
 h1 {
   margin: 0 0 0.45em;
+  padding-right: 0.1em;
   font-size: clamp(40px, 5vw, 64px);
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: -0.08em;
-  line-height: 0.9;
+  letter-spacing: -0.045em;
+  line-height: 1;
 }
 
 h2,
@@ -1085,9 +1092,9 @@ html[data-computer="open"] {
 
 .war-games h2 {
   margin: 0;
-  font-size: clamp(28px, 4vw, 44px);
-  font-weight: 700;
-  letter-spacing: -0.05em;
+  padding-right: 0.1em;
+  font-size: clamp(32px, 4.5vw, 52px);
+  letter-spacing: -0.045em;
   line-height: 1;
 }
 
