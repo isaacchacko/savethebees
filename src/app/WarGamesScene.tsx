@@ -136,7 +136,10 @@ function soldier(team: number, job: "marine" | "engineer" | "tech") {
   } else {
     body.add(mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.14, 6), team, 0, 1.42, 0))
   }
-  if (job === "marine") body.add(box(0.08, 0.09, 0.75, 0x2a2a2a, 0.18, 0.9, 0.35))
+  if (job === "marine") {
+    body.add(box(0.08, 0.09, 0.75, 0x2a2a2a, 0.18, 0.9, 0.35))
+    g.userData.tip = { at: body, point: new THREE.Vector3(0.18, 0.9, 0.73) }
+  }
   if (job === "tech") {
     body.add(box(0.3, 0.3, 0.02, 0xeeeeee, 0, 0.88, -0.31))
     body.add(box(0.2, 0.06, 0.03, 0xc0262b, 0, 0.88, -0.32), box(0.06, 0.2, 0.03, 0xc0262b, 0, 0.88, -0.32))
@@ -147,88 +150,54 @@ function soldier(team: number, job: "marine" | "engineer" | "tech") {
   return g
 }
 
-/** Stretch a box of depth 1 from one point to another, for struts and legs. */
-function stretch(m: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) {
-  m.position.copy(from).lerp(to, 0.5)
-  m.scale.z = from.distanceTo(to)
-  m.lookAt(m.parent ? m.parent.localToWorld(to.clone()) : to)
-}
-
-const PURPLE = 0x5b3a86
-const PLATE = 0x7a55a8
-
 /**
- * A scarab: a long armored hull carried high on four tall legs, a raised deck
- * at the back, and a cannon slung under the nose that glows before it fires.
- * Its front is +z.
+ * A scarab: a tank. Tracks on road wheels, a sloped hull, and a turret whose
+ * long gun kicks back when it fires. Its front is +z.
  */
 function scarab(team: number) {
   const g = new THREE.Group()
   const body = new THREE.Group()
-  body.position.y = 2.4
   g.add(body)
+  for (const side of [-1, 1]) {
+    body.add(box(0.42, 0.42, 2.7, 0x2b2b27, side * 0.95, 0.27, 0))
+    for (let i = 0; i < 5; i++) {
+      const wheel = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 6), 0x55554c, side * 1.18, 0.24, -1.0 + i * 0.5)
+      wheel.rotation.z = Math.PI / 2
+      body.add(wheel)
+    }
+  }
+  body.add(box(1.55, 0.45, 2.3, team, 0, 0.66, -0.1))
+  const glacis = box(1.55, 0.36, 0.6, team, 0, 0.6, 1.15)
+  glacis.rotation.x = 0.55
+  body.add(glacis)
+  body.add(box(1.7, 0.08, 2.6, 0x4a3a30, 0, 0.9, 0))
 
-  const hull = mesh(new THREE.CylinderGeometry(0.9, 1.1, 3.6, 6), PURPLE)
-  hull.rotation.x = Math.PI / 2
-  hull.scale.set(1, 1, 0.55)
-  body.add(hull)
-  const deck = box(1.2, 0.5, 1.4, PLATE, 0, 0.55, -0.9)
-  deck.rotation.x = -0.12
-  body.add(deck)
-  body.add(box(1.0, 0.25, 1.0, PLATE, 0, 0.45, 0.6))
-  const nose = mesh(new THREE.ConeGeometry(0.75, 1.1, 6), PLATE, 0, 0, 2.2)
-  nose.rotation.x = Math.PI / 2
-  nose.scale.set(1, 0.55, 1)
-  body.add(nose)
-  body.add(box(1.9, 0.12, 0.3, team, 0, 0.12, -0.2))
+  const turret = new THREE.Group()
+  turret.position.set(0, 1.12, -0.2)
+  turret.add(mesh(new THREE.CylinderGeometry(0.55, 0.68, 0.38, 6), team))
+  turret.add(box(0.36, 0.3, 0.3, 0x55554c, 0, 0, 0.62))
+  turret.add(mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 6), 0x2b2b27, -0.25, 0.25, -0.15))
+  const barrel = new THREE.Group()
+  const tube = mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.9, 6), 0x2b2b27, 0, 0.02, 1.6)
+  tube.rotation.x = Math.PI / 2
+  barrel.add(tube, mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 6).rotateX(Math.PI / 2), 0x2b2b27, 0, 0.02, 2.5))
+  turret.add(barrel)
+  body.add(turret)
 
-  const gun = new THREE.Group()
-  gun.position.set(0, -0.55, 1.3)
-  const barrel = mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6), 0x2c2236, 0, 0, 0.6)
-  barrel.rotation.x = Math.PI / 2
-  gun.add(barrel)
-  const glow = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial({ color: 0xc9a0ff }))
-  glow.position.z = 1.45
-  gun.add(glow)
-  body.add(gun)
-
-  // hips on the hull's sides; knees above them, out wide; feet on the ground
-  const legs = [-1, 1].flatMap((side) =>
-    [-1, 1].map((end) => ({
-      hip: new THREE.Vector3(side * 0.85, 0, end * 1.1),
-      knee: new THREE.Vector3(side * 1.9, 1.0, end * 1.7),
-      foot: new THREE.Vector3(side * 2.3, -2.4, end * 2.2),
-    })),
-  )
-  const parts = legs.map(() => {
-    const thigh = box(0.26, 0.26, 1, PURPLE)
-    const shin = box(0.2, 0.2, 1, 0x3b2a52)
-    const pad = box(0.5, 0.12, 0.5, 0x2c2236)
-    body.add(thigh, shin, pad)
-    return { thigh, shin, pad }
-  })
-
+  let kick = 0
   g.userData = {
-    body,
-    glow,
-    muzzle: new THREE.Vector3(0, 1.85, 2.9),
-    // a slow, heavy step: one leg at a time lifts its foot and sets it down
-    step(t: number) {
-      body.position.y = 2.4 + Math.sin(t * 1.6) * 0.06
-      g.updateMatrixWorld()
-      legs.forEach((l, i) => {
-        const lift = Math.max(0, Math.sin(t * 0.8 - i * (Math.PI / 2))) * 0.35
-        const foot = l.foot.clone()
-        foot.y += lift - (body.position.y - 2.4)
-        const knee = l.knee.clone()
-        knee.y += lift * 0.6
-        stretch(parts[i].thigh, l.hip, knee)
-        stretch(parts[i].shin, knee, foot)
-        parts[i].pad.position.copy(foot)
-      })
+    turret,
+    tip: { at: barrel, point: new THREE.Vector3(0, 0.02, 2.62) },
+    fire() {
+      kick = 1
+    },
+    rumble(t: number, dt: number) {
+      body.position.y = Math.sin(t * 23) * 0.008
+      kick = Math.max(0, kick - dt * 3)
+      barrel.position.z = -0.3 * kick
+      body.rotation.x = -0.03 * kick
     },
   }
-  g.userData.step(0)
   return g
 }
 
@@ -246,6 +215,7 @@ function turret(team: number) {
   head.add(box(0.5, 0.35, 0.6, team), box(0.08, 0.08, 0.8, 0x222222, 0, 0.02, 0.6))
   g.add(head)
   g.userData.head = head
+  g.userData.tip = { at: head, point: new THREE.Vector3(0, 0.02, 1.0) }
   return g
 }
 
@@ -319,8 +289,7 @@ export default function WarGamesScene() {
     const engineer = place(soldier(BLUE, "engineer"), 0.6, 3.4)
     const marineA = place(soldier(BLUE, "marine"), -2, -3.5)
     const techA = place(soldier(BLUE, "tech"), -5, 1.5)
-    const beetle = place(scarab(RED), 10, 0.5, 1.8)
-    beetle.scale.setScalar(0.72)
+    const beetle = place(scarab(RED), 9, 0.5, 1.5)
     const marineB1 = place(soldier(RED, "marine"), 6.5, -6)
     const marineB2 = place(soldier(RED, "marine"), 5, 6)
     const techB = place(soldier(RED, "tech"), 11.5, 5.5)
@@ -328,7 +297,9 @@ export default function WarGamesScene() {
     face(beetle, barrier)
     face(marineA, beetle)
     face(marineB1, marineA)
-    face(marineB2, engineer)
+    const wallSpot = new THREE.Object3D()
+    wallSpot.position.set(2.4, 0, 2.4)
+    face(marineB2, wallSpot)
     face(engineer, barrier)
     face(techA, marineA)
     face(techB, beetle)
@@ -342,6 +313,12 @@ export default function WarGamesScene() {
       fx.push({ o, life, age: 0, tick })
     }
     const muzzle = (o: THREE.Object3D, y: number) => new THREE.Vector3(o.position.x, y, o.position.z)
+    /** Where a gun's barrel ends, in the world, as it stands this frame. */
+    const tip = (o: THREE.Object3D) => {
+      const { at, point } = o.userData.tip as { at: THREE.Object3D; point: THREE.Vector3 }
+      at.updateWorldMatrix(true, false)
+      return at.localToWorld(point.clone())
+    }
     const tracer = (from: THREE.Vector3, to: THREE.Vector3, color = 0xffe08a) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color }))
       m.position.copy(from).lerp(to, 0.5)
@@ -362,7 +339,11 @@ export default function WarGamesScene() {
       })
     }
     const shell = () => {
-      const from = beetle.localToWorld(beetle.userData.muzzle.clone())
+      const from = tip(beetle)
+      beetle.userData.fire()
+      const blast = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xffd070 }))
+      blast.position.copy(from)
+      add(blast, 0.1)
       const to = new THREE.Vector3(2.3, 0.7, (Math.random() - 0.5) * 3)
       const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffb040 }))
       add(s, 0.45, (k) => s.position.copy(from).lerp(to, k).setY(THREE.MathUtils.lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * 1.2))
@@ -425,24 +406,23 @@ export default function WarGamesScene() {
       for (const s of [engineer, marineA, techA, marineB1, marineB2, techB]) {
         s.userData.body.position.y = Math.sin(t * 2 + s.position.x) * 0.02
       }
-      beetle.userData.step(t)
-      // the cannon's glow builds through the reload and drops when it fires
-      beetle.userData.glow.scale.setScalar(0.5 + (1 - Math.max(timers.s, 0) / 3) * 1.4)
+      beetle.userData.rumble(t, dt)
+      beetle.userData.turret.rotation.y = Math.sin(t * 0.4) * 0.12
       const aim = Math.atan2(marineB1.position.x - gun.position.x, marineB1.position.z - gun.position.z)
       gun.userData.head.rotation.y = aim + Math.sin(t * 1.3) * 0.25
 
       // marines fire in bursts, the turret steady, the scarab once a reload
       if ((timers.a -= dt) < 0) {
-        tracer(muzzle(marineA, 0.9), muzzle(beetle, 1.75).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)))
+        tracer(tip(marineA), muzzle(beetle, 0.9).add(new THREE.Vector3(0, Math.random() * 0.4, Math.random() - 0.5)))
         timers.a = Math.random() < 0.3 ? 1.2 : 0.18
       }
       if ((timers.b -= dt) < 0) {
-        tracer(muzzle(marineB1, 0.9), muzzle(marineA, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)))
-        tracer(muzzle(marineB2, 0.9), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random()))
+        tracer(tip(marineB1), muzzle(marineA, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)))
+        tracer(tip(marineB2), new THREE.Vector3(2.4, 0.6 + Math.random() * 0.4, 2 + Math.random()))
         timers.b = Math.random() < 0.3 ? 1.4 : 0.22
       }
       if ((timers.t -= dt) < 0) {
-        tracer(muzzle(gun, 0.97), muzzle(marineB1, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)), 0xa8e0ff)
+        tracer(tip(gun), muzzle(marineB1, 0.9).add(new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5)), 0xa8e0ff)
         timers.t = 0.35
       }
       if ((timers.s -= dt) < 0) {
