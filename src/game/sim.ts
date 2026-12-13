@@ -1,7 +1,7 @@
 /**
  * War Games, the real thing: two platoons on voxel ground in a Rapier physics
  * world, each unit running its program one action at a time. Units walk and
- * drive with a character controller over the marched surface; shots are rays
+ * drive over the voxel ground, a cell up or down at a step; shots are rays
  * cast step by step through the world, so they fly to where their target
  * stood and hit whatever is in the way; shells crater the ground and
  * engineers build it up. The same code runs headless in the arena and live on
@@ -213,7 +213,6 @@ export class Match {
   private ground: RAPIER.RigidBody
   private chunks = new Map<string, RAPIER.Collider>()
   private owners = new Map<number, Unit>()
-  private controllers = new Map<Kind, RAPIER.KinematicCharacterController>()
   /** the latest marching of each chunk, for the screen to draw */
   meshes = new Map<string, ChunkMesh>()
   private decideIn = 0
@@ -247,15 +246,6 @@ export class Match {
       [0, -FIELD.z - 0.5, FIELD.x + 1, 0.5],
     ])
       this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, tall, hz).setTranslation(x, 0, z), this.ground)
-    for (const kind of ["marine", "tank", "engineer", "tech"] as Kind[]) {
-      const c = this.world.createCharacterController(0.02)
-      c.enableAutostep(0.55, 0.15, false)
-      c.setMaxSlopeClimbAngle((55 * Math.PI) / 180)
-      c.setMinSlopeSlideAngle((65 * Math.PI) / 180)
-      c.enableSnapToGround(0.3)
-      c.setApplyImpulsesToDynamicBodies(false)
-      this.controllers.set(kind, c)
-    }
     ;[a, b].forEach((army, team) => this.deploy(army, team as 0 | 1))
     this.world.step()
   }
@@ -537,38 +527,59 @@ export class Match {
     this.go(u, next.x - u.x, next.z - u.z, face)
   }
 
-  /** Move every unit that wants to, through the character controller, so slopes, steps, walls and other units are all respected. */
+  /** Whether a unit of this kind can stand at a point coming from where it is: ground no more than a step up or down, and room. */
+  private footing(u: Unit, x: number, z: number) {
+    const t = this.terrain
+    const [i, , k] = t.cellOf(x, 0, z)
+    const [i0, , k0] = t.cellOf(u.x, 0, u.z)
+    if (i < 0 || k < 0 || i >= t.nx || k >= t.nz) return false
+    if ((i !== i0 || k !== k0) && Math.abs(this.nav.top(i, k) - this.nav.top(Math.max(0, Math.min(t.nx - 1, i0)), Math.max(0, Math.min(t.nz - 1, k0)))) > 1) return false
+    if (!this.nav.canStand(i, k, STATS[u.kind].clearance)) return false
+    const r = STATS[u.kind].radius
+    return !this.units.some((o) => o !== u && this.alive(o) && Math.hypot(o.x - x, o.z - z) < r + STATS[o.kind].radius && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - u.x, o.z - u.z))
+  }
+
+  /**
+   * Move every unit that wants to across the voxel ground: a step goes if the ground there is no more than a cell
+   * up or down and there's room, else it slides along whatever's in the way. Feet settle onto the surface, so a
+   * ramp is climbed and a crater dropped into. The physics bodies follow, for the rays that shots and sight cast.
+   */
   private move(dt: number) {
     for (const u of this.units) {
       if (!this.alive(u)) continue
       const s = STATS[u.kind]
-      let vx = 0
-      let vz = 0
       if (u.want) {
         const heading = Math.atan2(u.want.dx, u.want.dz)
         const onIt = this.turnTo(u, u.want.face ?? heading, dt)
         // a tank swings round to its way before it drives it, unless it's crabbing to the side while facing something
         const go = u.kind !== "tank" || u.want.face !== undefined || onIt || Math.abs(wrap(heading - u.yaw)) < 0.3
         if (go) {
-          vx = u.want.dx * s.speed
-          vz = u.want.dz * s.speed
+          const dx = u.want.dx * s.speed * dt
+          const dz = u.want.dz * s.speed * dt
+          if (this.footing(u, u.x + dx, u.z + dz)) {
+            u.x += dx
+            u.z += dz
+          } else if (Math.abs(dx) > 1e-6 && this.footing(u, u.x + dx, u.z)) u.x += dx
+          else if (Math.abs(dz) > 1e-6 && this.footing(u, u.x, u.z + dz)) u.z += dz
         }
       }
-      u.fall = Math.max(-20, u.fall - 9.81 * dt)
-      const c = this.controllers.get(u.kind)!
-      c.computeColliderMovement(u.collider, { x: vx * dt, y: u.fall * dt, z: vz * dt }, undefined, undefined, (other) => {
-        const o = this.owners.get(other.handle)
-        return !o || this.alive(o)
-      })
-      const m = c.computedMovement()
-      if (c.computedGrounded()) u.fall = 0
-      const p = u.body.translation()
-      u.body.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z })
+      u.want = undefined
+      // feet onto the ground: up a ramp quickly, down into a hole under gravity
+      const ground = this.terrain.surface(u.x, u.z)
+      if (ground >= u.y) {
+        u.y = Math.min(ground, u.y + Math.max(0.05, (ground - u.y) * 12 * dt))
+        u.fall = 0
+      } else {
+        u.fall = Math.max(-20, u.fall - 9.81 * dt)
+        u.y = Math.max(ground, u.y + u.fall * dt)
+        if (u.y === ground) u.fall = 0
+      }
+      const centre = u.kind === "tank" ? 0.6 : s.height / 2
+      u.body.setNextKinematicTranslation({ x: u.x, y: u.y + centre, z: u.z })
       if (u.kind === "tank") {
         const half = u.yaw / 2
         u.body.setNextKinematicRotation({ x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) })
       }
-      u.want = undefined
     }
   }
 
@@ -892,11 +903,6 @@ export class Match {
     this.move(STEP)
     this.world.step()
     for (const u of this.units) {
-      const p = u.body.translation()
-      const centre = u.kind === "tank" ? 0.6 : STATS[u.kind].height / 2
-      u.x = p.x
-      u.y = p.y - centre
-      u.z = p.z
       // anything that somehow falls out of the world is lost
       if (this.alive(u) && u.y < FIELD.bottom - 4) {
         u.hp = 0
