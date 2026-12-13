@@ -45,11 +45,11 @@ interface Stats {
 export const STATS: Record<Kind, Stats> = {
   marine: {
     hp: 100, speed: 2.2, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 18, cone: 1.75, clearance: 0,
-    gun: { damage: 14, reload: 2.4, min: 0, max: 13, speed: 30, steady: 0.5, spread: 0.03 },
+    gun: { damage: 11, reload: 2.4, min: 0, max: 13, speed: 30, steady: 0.5, spread: 0.03 },
   },
   tank: {
-    hp: 340, speed: 1.1, turn: 0.7, aimTurn: 0.8, radius: 1, height: 1.7, vision: 20, cone: 1.4, clearance: 2,
-    gun: { damage: 75, reload: 7, min: 3, max: 20, speed: 9, steady: 1, spread: 0.012, splash: 1.5 },
+    hp: 500, speed: 1.1, turn: 0.7, aimTurn: 0.8, radius: 1, height: 1.7, vision: 20, cone: 1.4, clearance: 2,
+    gun: { damage: 80, reload: 4, min: 3, max: 20, speed: 9, steady: 1, spread: 0.012, splash: 1.5 },
   },
   engineer: { hp: 90, speed: 1.8, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 14, cone: 1.4, clearance: 0 },
   tech: { hp: 80, speed: 1.9, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 16, cone: 2.1, clearance: 0 },

@@ -8,8 +8,8 @@ A platoon costs at most **20** points.
 
 | Unit | Cost | Health | Speed | Gun | Range | Reload | Damage | Special |
 |---|---|---|---|---|---|---|---|---|
-| marine | 2 | 100 | 2.2 | rifle, fast bullet (30/s) | 0 to 13 | 2.4 s | 14 | turns fast |
-| tank | 7 | 340 | 1.1 | cannon, slow shell (9/s) | 3 to 20 | 7 s | 75, plus 30 to all other units within 1.5 of the hit | shells blast a crater; the hull turns slowly, and the turret turns at 0.8 rad/s; needs a gap two units wide to pass |
+| marine | 2 | 100 | 2.2 | rifle, fast bullet (30/s) | 0 to 13 | 2.4 s | 11 | turns fast |
+| tank | 7 | 500 | 1.1 | cannon, slow shell (9/s) | 3 to 20 | 4 s | 80, plus 30 to all other units within 1.5 of the hit | shells blast a crater; the hull turns slowly, and the turret turns at 0.8 rad/s; needs a gap two units wide to pass |
 | engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `repair` mends tanks (20 a second) |
 | tech | 3 | 80 | 1.9 | none | | | | `heal` mends soldiers (16 a second); the only unit that can `shout` |
 
