@@ -1,9 +1,11 @@
 army "Fortress"
-# engineers raise walls in front, marines fight from behind them, the tank shells from the back
+# engineers put up turrets and walls in front, marines fight from behind them, the tank shells from the back
 program mason:
   when incoming : take cover from nearest enemy
+  when hurt ally turret : repair weakest hurt ally turret
+  when nearest enemy seen : build turret toward nearest enemy
   when nearest enemy seen : fortify between me and nearest enemy
-  otherwise : follow nearest ally marine
+  otherwise : build turret toward enemy side
 program sentry:
   when incoming : take cover from nearest enemy
   when dying : take cover from nearest enemy
@@ -11,7 +13,7 @@ program sentry:
   when ready and nearest enemy in range and nearest enemy exposed : shoot nearest enemy
   when reloading and nearest enemy seen : take cover from nearest enemy
   when nearest enemy seen : hold
-  otherwise : advance
+  otherwise : follow nearest ally turret
 program gun:
   when incoming and reloading : strafe nearest enemy
   when nearest enemy too close : retreat from nearest enemy
@@ -26,5 +28,5 @@ program medic:
 units:
   1 tank gun
   2 engineer mason
-  2 marine sentry
+  3 marine sentry
   1 tech medic

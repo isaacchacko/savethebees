@@ -12,8 +12,9 @@
  *     4 marine rifle
  */
 
-export type Kind = "marine" | "tank" | "engineer" | "tech"
-export const KINDS: Kind[] = ["marine", "tank", "engineer", "tech"]
+/** A turret is a kind of unit too, so programs can target one, but only an engineer can make one: nobody buys it. */
+export type Kind = "marine" | "tank" | "engineer" | "tech" | "turret"
+export const KINDS: Kind[] = ["marine", "tank", "engineer", "tech", "turret"]
 
 export interface Target {
   /** who: the unit itself, a pick among enemies or allies, whoever a heard shout named, or a place */
@@ -83,11 +84,13 @@ export type Verb =
   | "advance"
   | "fall back"
   | "breach"
+  | "build turret"
   | "wall off"
   | "repair"
 
 const VERBS: Verb[] = [
   "fortify between me and",
+  "build turret",
   "wall off",
   "repair",
   "take cover from",
@@ -125,7 +128,7 @@ export interface Army {
 }
 
 /** What each kind costs from a platoon's budget. */
-export const COST: Record<Kind, number> = { marine: 2, engineer: 2, tech: 3, tank: 7 }
+export const COST: Record<Kind, number> = { marine: 2, engineer: 2, tech: 3, tank: 7, turret: 0 }
 export const BUDGET = 20
 
 export class ParseError extends Error {}
@@ -196,6 +199,12 @@ function action(text: string, line: number): Action {
   }
   // these need no target: hold still, or move toward the enemy's side or your own
   if (verb === "hold" || verb === "advance" || verb === "fall back") return a
+  // a turret goes up in front of the engineer, facing a target if it names one
+  if (verb === "build turret") {
+    if (rest[0] === "toward") rest = rest.slice(1)
+    if (rest.length) a.target = target(rest, line)[0]
+    return a
+  }
   if (!rest.length) fail(line, `"${verb}" needs a target`)
   const [t, n] = target(rest, line)
   if (n !== rest.length) fail(line, `don't know "${rest.slice(n).join(" ")}"`)

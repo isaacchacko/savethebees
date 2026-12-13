@@ -226,7 +226,7 @@ function Words() {
     <aside className="war-games-words" aria-label="the language">
       <h4>Units</h4>
       <p>
-        <b>marine</b> 2 · rifle, quick. <b>tank</b> 7 · cannon, long range, craters. <b>engineer</b> 2 · builds walls, repairs tanks.{" "}
+        <b>marine</b> 2 · rifle, quick. <b>tank</b> 7 · cannon, long range, craters. <b>engineer</b> 2 · builds walls and turrets, repairs tanks and turrets.{" "}
         <b>tech</b> 3 · heals soldiers, shouts. Budget {BUDGET}.
       </p>
       <h4>Rules</h4>
@@ -235,7 +235,7 @@ function Words() {
       </p>
       <h4>Targets</h4>
       <p>
-        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech] · <code>target of &quot;topic&quot;</code> · <code>me</code> · places: <code>enemy side</code>, <code>our side</code>
+        [nearest, farthest, weakest, strongest] [hurt, dying] enemy or ally [marine, tank, engineer, tech, turret] · <code>target of &quot;topic&quot;</code> · <code>me</code> · places: <code>enemy side</code>, <code>our side</code>
       </p>
       <h4>Conditions</h4>
       <p>
@@ -245,7 +245,7 @@ function Words() {
       <h4>Actions</h4>
       <p>
         advance, fall back, approach, retreat from, strafe, keep range from, flank, follow, take cover from, hold, shoot, breach (tank), heal (tech), shout
-        &quot;topic&quot; (tech), fortify between me and, wall off, repair (engineer).
+        &quot;topic&quot; (tech), fortify between me and, wall off, build turret [toward], repair (engineer).
       </p>
     </aside>
   )

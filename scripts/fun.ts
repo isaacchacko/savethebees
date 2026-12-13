@@ -71,10 +71,12 @@ for (let i = 0; i < armies.length; i++)
         if (at && at[0] !== at[1] && (at[0] > at[1] ? 0 : 1) !== r.winner) comebacks++
       }
       for (const u of r.units) {
-        const w = worth.get(u.kind) ?? { points: 0, value: 0 }
+        // a turret's work counts for the engineers who build them
+        const kind = u.kind === "turret" ? "engineer" : u.kind
+        const w = worth.get(kind) ?? { points: 0, value: 0 }
         w.points += COST[u.kind]
         w.value += u.dealt + u.healed
-        worth.set(u.kind, w)
+        worth.set(kind, w)
       }
       m.free()
     }

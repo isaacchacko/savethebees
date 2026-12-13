@@ -10,8 +10,10 @@ A platoon costs at most **20** points.
 |---|---|---|---|---|---|---|---|---|
 | marine | 2 | 100 | 2.2 | rifle, fast bullet (30/s) | 0 to 13 | 2.4 s | 11 | turns fast |
 | tank | 7 | 500 | 1.1 | cannon, slow shell (9/s) | 3 to 20 | 4 s | 80, plus 30 to all other units within 1.5 of the hit | shells blast a crater; the hull turns slowly, and the turret turns at 0.8 rad/s; needs a gap two units wide to pass |
-| engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `repair` mends tanks (20 a second) |
+| engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `build turret` puts up a turret; `repair` mends tanks and turrets (20 a second) |
 | tech | 3 | 80 | 1.9 | none | | | | `heal` mends soldiers (16 a second); the only unit that can `shout` |
+
+An engineer's turret can't be bought: it takes 4 s of the engineer's work, and each engineer can have one standing at a time. It has 150 health and a light gun (9 damage every 2 s, range 14), sees all round, can't move, and fires by itself at the weakest enemy it can hit.
 
 Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in front of it and all around within 3. Ground and walls block vision.
 
@@ -56,7 +58,7 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 
 ### Targets
 
-- `[nearest | farthest | weakest | strongest] [hurt | dying] (enemy | ally) [marine | tank | engineer | tech]`. The default pick is `nearest`. Examples: `weakest enemy`, `nearest hurt ally`, `farthest enemy tank`.
+- `[nearest | farthest | weakest | strongest] [hurt | dying] (enemy | ally) [marine | tank | engineer | tech | turret]`. The default pick is `nearest`. Examples: `weakest enemy`, `nearest hurt ally`, `farthest enemy tank`.
 - `target of "topic"`: the unit that the last shout on that topic named. A shout stays fresh for 6 s.
 - `me`.
 - Places: `enemy side` and `our side`, the far end of the field straight ahead of the unit, or its own end. A place works only with `approach`, `retreat from`, `wall off` and `fortify between me and`; with these, an engineer can build before it sees an enemy.
@@ -84,7 +86,8 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 | `shoot T` | see above |
 | `breach T` | tank only: shell the first tall cover on the line to T, to open a way through |
 | `heal T` | tech only: walk to T, a soldier, and heal it |
-| `repair T` | engineer only: walk to T, a tank, and repair it |
+| `repair T` | engineer only: walk to T, a tank or a turret, and repair it |
+| `build turret [toward T]` | engineer only: put up a turret in front of you, facing T if you name one |
 | `wall off T` | engineer only: build a line of wall across T's way in |
 | `shout "topic" [T]` | tech only: every unit within 16, of either side, hears the topic and the target, once a second |
 | `fortify between me and T` | engineer only: raise cover between you and T |

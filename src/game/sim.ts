@@ -53,6 +53,11 @@ export const STATS: Record<Kind, Stats> = {
   },
   engineer: { hp: 90, speed: 1.8, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 14, cone: 1.4, clearance: 0 },
   tech: { hp: 80, speed: 1.9, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 16, cone: 2.1, clearance: 0 },
+  // built by an engineer, never bought: a light gun on a post that sees all round and can't move
+  turret: {
+    hp: 150, speed: 0, turn: 3, aimTurn: 3, radius: 0.35, height: 1.2, vision: 16, cone: Math.PI, clearance: 0,
+    gun: { damage: 9, reload: 2, min: 0, max: 14, speed: 30, steady: 0.4, spread: 0.03 },
+  },
 }
 
 /**
@@ -85,6 +90,8 @@ export const RULES = {
   /** the height, in cells, that stops a unit stepping over and a shot at chest height: a wall's first course */
   blockCells: 2,
   decideEvery: 0.25,
+  /** seconds of an engineer's work to put up a turret */
+  turretTime: 4,
 }
 export const STEP = 1 / 30
 export const LIMIT = 180
@@ -93,6 +100,9 @@ export const LIMIT = 180
 const EYE = 1.35
 const CHEST = 0.9
 const TANK_EYE = 1.6
+const TURRET_EYE = 1.05
+const TURRET_CHEST = 0.7
+const TURRET_MUZZLE = 0.95
 const TANK_CHEST = 0.8
 const TANK_MUZZLE = 1.15
 
@@ -133,6 +143,8 @@ export interface Unit {
   healed: number
   /** seconds since it fired, for the screen's muzzle flash and recoil */
   fired: number
+  /** for a turret, the engineer who built it */
+  builder?: number
 }
 
 export interface Shot {
@@ -292,7 +304,7 @@ export class Match {
     lay(back, 19)
   }
 
-  private spawn(team: 0 | 1, kind: Kind, program: string, x: number, z: number) {
+  private spawn(team: 0 | 1, kind: Kind, program: string, x: number, z: number, yaw?: number) {
     const s = STATS[kind]
     const y = this.terrain.surface(x, z)
     const tank = kind === "tank"
@@ -301,12 +313,13 @@ export class Match {
     const desc = tank ? RAPIER.ColliderDesc.cuboid(1, 0.55, 1.4) : RAPIER.ColliderDesc.capsule(s.height / 2 - s.radius, s.radius)
     const collider = this.world.createCollider(desc, body)
     const u: Unit = {
-      id: this.units.length, team, kind, program, x, y, z, yaw: team === 0 ? Math.PI / 2 : -Math.PI / 2, turret: 0,
+      id: this.units.length, team, kind, program, x, y, z, yaw: yaw ?? (team === 0 ? Math.PI / 2 : -Math.PI / 2), turret: 0,
       hp: s.hp, ammo: 0.3 + this.rand() * 0.5, steady: 0, strafe: this.rand() < 0.5 ? 1 : -1, strafeT: 0, heard: new Map(),
       fall: 0, body, collider, shots: 0, hits: 0, dealt: 0, healed: 0, fired: 99,
     }
     this.units.push(u)
     this.owners.set(collider.handle, u)
+    return u
   }
 
   // ---------- seeing and shooting, by rays through the world ----------
@@ -315,10 +328,10 @@ export class Match {
   dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 
   private eye(u: Unit) {
-    return { x: u.x, y: u.y + (u.kind === "tank" ? TANK_EYE : EYE), z: u.z }
+    return { x: u.x, y: u.y + (u.kind === "tank" ? TANK_EYE : u.kind === "turret" ? TURRET_EYE : EYE), z: u.z }
   }
   chest(u: Unit) {
-    return { x: u.x, y: u.y + (u.kind === "tank" ? TANK_CHEST : CHEST), z: u.z }
+    return { x: u.x, y: u.y + (u.kind === "tank" ? TANK_CHEST : u.kind === "turret" ? TURRET_CHEST : CHEST), z: u.z }
   }
   private head(u: Unit) {
     return { x: u.x, y: u.y + STATS[u.kind].height - 0.15, z: u.z }
@@ -326,7 +339,8 @@ export class Match {
   muzzle(u: Unit) {
     const yaw = u.kind === "tank" ? u.yaw + u.turret : u.yaw
     const out = u.kind === "tank" ? 2.4 : 0.6
-    return { x: u.x + Math.sin(yaw) * out, y: u.y + (u.kind === "tank" ? TANK_MUZZLE : CHEST), z: u.z + Math.cos(yaw) * out }
+    const height = u.kind === "tank" ? TANK_MUZZLE : u.kind === "turret" ? TURRET_MUZZLE : CHEST
+    return { x: u.x + Math.sin(yaw) * out, y: u.y + height, z: u.z + Math.cos(yaw) * out }
   }
 
   /** What a ray from a point toward another first hits before reaching it: nothing, the ground, or a unit. */
@@ -462,6 +476,11 @@ export class Match {
     }
   }
 
+  /** Whether an engineer has a turret of its own still standing: one at a time. */
+  private hasTurret(u: Unit) {
+    return this.units.some((t) => t.kind === "turret" && t.builder === u.id && this.alive(t))
+  }
+
   /** Where a place lies from a unit: straight down the field from it, at the enemy's end or its own. */
   private placeOf(u: Unit, t: Target) {
     const home = u.team === 0 ? -1 : 1
@@ -470,13 +489,30 @@ export class Match {
   }
 
   private decide(u: Unit) {
+    if (u.kind === "turret") {
+      // a turret's own program: the weakest enemy it can hit, else wait
+      const g = STATS.turret.gun!
+      let best: Unit | undefined
+      for (const o of this.units) {
+        if (o.team === u.team || !this.alive(o) || this.dist(u, o) > g.max) continue
+        if (!this.sees(u, o) || this.lineOfFire(u, o) !== "clear") continue
+        if (!best || o.hp < best.hp) best = o
+      }
+      const key = best ? `turret:${best.id}` : "turret:"
+      if (u.act?.key !== key) {
+        u.steady = 0
+        u.act = best ? { key, action: { verb: "shoot" }, target: best.id, t: 0 } : undefined
+      }
+      return
+    }
     for (const r of this.armies[u.team].programs[u.program]) {
       if (!r.when.every((c) => this.test(u, c))) continue
       if (r.then.target?.side === "place") {
         // a place is somewhere to go to, get away from, or build toward; nothing else takes one
         const v = r.then.verb
-        if (!["approach", "retreat from", "wall off", "fortify between me and"].includes(v)) continue
-        if ((v === "wall off" || v === "fortify between me and") && u.kind !== "engineer") continue
+        if (!["approach", "retreat from", "wall off", "fortify between me and", "build turret"].includes(v)) continue
+        if ((v === "wall off" || v === "fortify between me and" || v === "build turret") && u.kind !== "engineer") continue
+        if (v === "build turret" && this.hasTurret(u)) continue
         const key = `${r.line}:place`
         if (u.act?.key !== key) {
           u.act = { key, action: r.then, t: 0, point: this.placeOf(u, r.then.target) }
@@ -490,8 +526,10 @@ export class Match {
       const v = r.then.verb
       if ((v === "shoot" || v === "breach") && !STATS[u.kind].gun) continue
       if (v === "breach" && u.kind !== "tank") continue
-      if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank")) continue
-      if (v === "repair" && (u.kind !== "engineer" || o?.kind !== "tank")) continue
+      // techs heal soldiers; engineers repair tanks and turrets
+      if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank" || o?.kind === "turret")) continue
+      if (v === "repair" && (u.kind !== "engineer" || (o?.kind !== "tank" && o?.kind !== "turret"))) continue
+      if (v === "build turret" && (u.kind !== "engineer" || this.hasTurret(u))) continue
       if (v === "shout" && u.kind !== "tech") continue
       if ((v === "fortify between me and" || v === "wall off") && u.kind !== "engineer") continue
       const key = `${r.line}:${o?.id ?? ""}`
@@ -761,6 +799,27 @@ export class Match {
         const fz = u.z + (toward.dz / toward.d) * 1.1
         const [i, , k] = this.terrain.cellOf(fx, 0, fz)
         this.build(fx, fz, this.terrain.ground(Math.max(0, Math.min(this.terrain.nx - 1, i)), Math.max(0, Math.min(this.terrain.nz - 1, k))))
+        return
+      }
+      case "build turret": {
+        // a spot in front, toward the target if it names one, else the way the engineer faces
+        const yaw = p ? Math.atan2(toward.dx, toward.dz) : u.yaw
+        const spot = { x: u.x + Math.sin(yaw) * 1.2, z: u.z + Math.cos(yaw) * 1.2 }
+        const t = this.terrain
+        const [i, , k] = t.cellOf(spot.x, 0, spot.z)
+        const free =
+          i >= 0 && k >= 0 && i < t.nx && k < t.nz && this.nav.canStand(i, k, 0) &&
+          !this.units.some((v) => this.alive(v) && this.dist(v, spot) < STATS[v.kind].radius + 0.4)
+        // nowhere to put it: the work starts again once there is
+        if (!free) return void (a.t = 0)
+        this.turnTo(u, yaw, dt)
+        if (a.t < RULES.turretTime) return
+        a.t = 0
+        const built = this.spawn(u.team, "turret", "", spot.x, spot.z, yaw)
+        built.builder = u.id
+        const c = this.chest(built)
+        this.events.push({ kind: "build", x: c.x, y: c.y, z: c.z })
+        this.log.push(`${this.time.toFixed(1)}s ${this.name(u)} built ${this.name(built)}`)
         return
       }
       case "wall off": {

@@ -205,6 +205,16 @@ function scarab(team: number) {
 }
 
 
+/** A turret: a gun on a short post, in the team's color, that turns as a whole to its target. */
+function sentry(team: number) {
+  const g = new THREE.Group()
+  g.add(mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.25, 6), 0x55554c, 0, 0.12, 0))
+  g.add(mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.55, 5), 0x333333, 0, 0.5, 0))
+  g.add(box(0.5, 0.32, 0.55, team, 0, 0.92, 0))
+  g.add(box(0.08, 0.08, 0.7, 0x222222, 0, 0.95, 0.55))
+  return g
+}
+
 /** A reload bar that floats above a unit and always faces the camera: a dark track, and a fill that grows to full before the shot. */
 function meter() {
   const g = new THREE.Group()
@@ -407,29 +417,32 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
       match?.free()
     }
 
+    /** A unit's model, its health and reload bars, its shadow and the words over its head. */
+    const dress = (u: Unit): Look => {
+      const color = u.team === 0 ? BLUE : RED
+      const o = u.kind === "tank" ? scarab(color) : u.kind === "turret" ? sentry(color) : soldier(color, u.kind as "marine" | "engineer" | "tech")
+      o.position.set(u.x, u.y, u.z)
+      o.rotation.y = u.yaw
+      scene.add(o)
+      const bar = meter()
+      const health = meter()
+      scene.add(bar, health)
+      const shadow = blob(u.kind === "tank" ? 1.5 : 0.45)
+      scene.add(shadow)
+      const label = document.createElement("div")
+      label.className = "unit-label"
+      el.appendChild(label)
+      const at = { x: u.x, y: u.y, z: u.z, yaw: u.yaw }
+      return { o, bar, health, label, shadow, was: { ...at }, now: { ...at }, phase: 0, shouted: -9, fell: 0 }
+    }
+
     /** Put two platoons on the field and dress each unit in its model, bars and words. */
     const begin = (a: Army, b: Army, seed: number) => {
       clear()
       match = new Match(a, b, seed)
       names = [a.name, b.name]
       endedAt = 0
-      looks = match.units.map((u) => {
-        const color = u.team === 0 ? BLUE : RED
-        const o = u.kind === "tank" ? scarab(color) : soldier(color, u.kind as "marine" | "engineer" | "tech")
-        o.position.set(u.x, u.y, u.z)
-        o.rotation.y = u.yaw
-        scene.add(o)
-        const bar = meter()
-        const health = meter()
-        scene.add(bar, health)
-        const shadow = blob(u.kind === "tank" ? 1.5 : 0.45)
-        scene.add(shadow)
-        const label = document.createElement("div")
-        label.className = "unit-label"
-        el.appendChild(label)
-        const at = { x: u.x, y: u.y, z: u.z, yaw: u.yaw }
-        return { o, bar, health, label, shadow, was: { ...at }, now: { ...at }, phase: 0, shouted: -9, fell: 0 }
-      })
+      looks = match.units.map(dress)
       syncGround()
     }
 
@@ -438,6 +451,8 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
       const m = match!
       for (const l of looks) l.was = { ...l.now }
       m.step()
+      // an engineer's turret joins the field part way through
+      while (looks.length < m.units.length) looks.push(dress(m.units[looks.length]))
       for (let i = 0; i < looks.length; i++) {
         const u = m.units[i]
         looks[i].now = { x: u.x, y: u.y, z: u.z, yaw: u.yaw }
@@ -672,10 +687,10 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
             l.o.userData.turret.rotation.y = u.turret
             if (u.fired < 0.05) l.o.userData.fire()
             l.o.userData.rumble(t, dt, moving ? STATS.tank.speed * dt : 0)
-          } else pose(u, l, moving, dt, t)
+          } else if (u.kind !== "turret") pose(u, l, moving, dt, t)
 
           const s = STATS[u.kind]
-          const top = u.kind === "tank" ? 2.4 : 2
+          const top = u.kind === "tank" ? 2.4 : u.kind === "turret" ? 1.6 : 2
           l.health.visible = l.bar.visible = up
           l.label.style.display = up ? "" : "none"
           if (!up) return
