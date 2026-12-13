@@ -135,6 +135,8 @@ node scripts/fun.ts <folder> --games 6
 
 `match` plays each side as blue and as red in turn. It prints each result, the kills, and the accuracy, damage and deaths per unit type. `ladder` plays every platoon in the folder against every other one and rates them with Elo. `fun.ts` plays every platoon in a folder against every other and reports the win rates, how games end, and what each kind of unit is worth per point.
 
+`fun.ts` also runs a canary for stuck units. It flags a unit that gets nothing done for 8 s: **blocked** if it kept trying to move, **idle** if its `shoot`, `breach`, `heal`, `repair` or `build turret` did nothing. It prints the flags per game, and `--stuck` lists each kind with its platoon, line, map and place. In a match on screen, a flagged unit's label says "stuck".
+
 Every 4 games of a pairing cover the four maps, and every 8 play each map from each side. The seeds are fixed: a test run twice gives the same results, so a small change to a program can leave the score as it was. Play more games to see small differences.
 
 ## Patch notes: season 3

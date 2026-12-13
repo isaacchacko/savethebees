@@ -718,7 +718,9 @@ export default function WarGamesScene({ fight, speed = 1, paused = false, onOver
             l.bar.quaternion.copy(camera.quaternion)
           }
           const at = onGlass(x, y + top + 0.55, z)
-          l.label.textContent = say(m, u)
+          // the canary's flag: a unit that's got nothing done for a while says so
+          l.label.textContent = u.still.flagged ? `${say(m, u)} · stuck` : say(m, u)
+          l.label.classList.toggle("is-stuck", u.still.flagged)
           l.label.style.display = at.behind ? "none" : ""
           l.label.style.left = `${at.x * 100}%`
           l.label.style.top = `${at.y * 100}%`
