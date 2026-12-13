@@ -104,7 +104,7 @@ A rule is `when <condition> [and <condition> ...] : <action>` or `otherwise : <a
 | `repair T` | engineer only: walk to T, a tank or a turret, and repair it |
 | `build turret [toward T]` | engineer only: put up a turret in front of you, facing T if you name one. The work starts again from nothing if the engineer changes action or target, or the spot is blocked |
 | `wall off T` | engineer only: build a line of wall across T's way in |
-| `shout "topic" [T]` | tech only: every unit within 16, of either side, hears the topic and the target, once a second |
+| `shout "topic" [T]` | tech only: every ally within 18 hears the topic and the target, once a second. The enemy doesn't hear it |
 | `fortify between me and T` | engineer only: raise cover between you and T |
 
 ### `shoot` already waits for the reload
@@ -139,6 +139,8 @@ Every 4 games of a pairing cover the four maps, and every 8 play each map from e
 
 ## Patch notes: season 3
 
+- Only the shouter's own side hears a shout. Before, an enemy tech's shout on the same topic named one of your own units as `target of` it, and your units shot their own side.
+- `shoot` never fires on a unit of its own side. A shot also waits while an ally stands beside its line, not only on it, because a shot strays.
 - New words: `close in on T`; `near`, `far` and `can hit me` about a target; `shell incoming`, `bullet incoming` and `my turret stands` about yourself.
 - A place (`the hill`, `enemy side`, `our side`) is accepted only where an action can use it, and a unit line must name a kind you can buy. Errors name the line.
 - The editor suggests words as you type, explains them, and warns about common mistakes.

@@ -480,10 +480,25 @@ export class Match {
   }
 
   private traceFire(u: Unit, o: Unit): "clear" | "cover" | "ally" | "other" {
-    const p = this.probe(this.muzzle(u), this.chest(o), u)
-    if (p.what === "nothing" || (p.what === "unit" && p.unit === o)) return "clear"
+    const from = this.muzzle(u)
+    const to = this.chest(o)
+    const p = this.probe(from, to, u)
     if (p.what === "ground") return "cover"
-    return p.unit.team === u.team ? "ally" : "other"
+    if (p.what === "unit" && p.unit !== o) return p.unit.team === u.team ? "ally" : "other"
+    // a shot strays by up to its gun's spread, so an ally beside the line is in the way too
+    const g = STATS[u.kind].gun
+    const ax = to.x - from.x
+    const az = to.z - from.z
+    const len = Math.hypot(ax, az)
+    for (const a of this.units) {
+      if (a === u || a.team !== u.team || !this.alive(a) || a.kind === "turret") continue
+      const c = this.chest(a)
+      const along = ((c.x - from.x) * ax + (c.z - from.z) * az) / len
+      if (along <= 0 || along >= len + STATS[a.kind].radius) continue
+      const off = Math.abs((c.x - from.x) * az - (c.z - from.z) * ax) / len
+      if (off < STATS[a.kind].radius + 0.15 + along * (g?.spread ?? 0)) return "ally"
+    }
+    return "clear"
   }
 
   // ---------- reading a program ----------
@@ -887,6 +902,8 @@ export class Match {
         const on = u.kind === "tank" ? this.turnTo(u, facing, dt, true) : this.turnTo(u, facing, dt)
         u.steady = on ? u.steady + dt : 0
         // hold fire while cover or an ally is in the way: the gun stays ready for when it clears
+        // a gun never fires on its own side, whatever the program names
+        if (o!.team === u.team) return
         if (u.steady >= g.steady && u.ammo >= 1 && toward.d >= g.min && toward.d <= g.max && this.sees(u, o!)) {
           const line = this.lineOfFire(u, o!)
           // and a shell that would burst on its own side waits too
@@ -916,7 +933,7 @@ export class Match {
       }
       case "shout":
         if (a.t >= RULES.shoutTime) {
-          for (const l of this.units) if (this.alive(l) && this.dist(u, l) <= RULES.shoutReach) l.heard.set(a.action.topic!, { target: o?.id, t: this.time })
+          for (const l of this.units) if (this.alive(l) && l.team === u.team && this.dist(u, l) <= RULES.shoutReach) l.heard.set(a.action.topic!, { target: o?.id, t: this.time })
           this.events.push({ kind: "shout", unit: u.id, topic: a.action.topic! })
           a.t = 0
         }

@@ -147,7 +147,7 @@ export const VERBS: Record<Verb, { doc: string; takes: Takes; who?: Kind[]; plac
   "build turret": { doc: "put up a turret in front of you, facing T if you name one (`build turret toward T`); one each, three a side", takes: "optional", who: ["engineer"], place: true },
   repair: { doc: "walk to T, a tank or a turret, and mend it", takes: "target", who: ["engineer"] },
   heal: { doc: "walk to T, a soldier (marine, engineer or tech), and mend it", takes: "target", who: ["tech"] },
-  shout: { doc: 'call out a topic, and a target if you name one, to every unit near you on either side: `shout "focus" weakest enemy`', takes: "topic", who: ["tech"] },
+  shout: { doc: 'call out a topic, and a target if you name one, to every ally near you: `shout "focus" weakest enemy`', takes: "topic", who: ["tech"] },
   breach: { doc: "shell the ground or wall between you and T, to open a way through", takes: "target", who: ["tank"] },
   advance: { doc: "head for the nearest place an enemy was last seen, else the enemy's end of the field", takes: "none" },
   "fall back": { doc: "head back toward your own end of the field", takes: "none" },
@@ -592,6 +592,8 @@ export function check(army: Army): Warning[] {
         const cant = [...kinds].filter((k) => !who.includes(k))
         if (cant.length) out.push({ line: r.line, message: `${cant.join(" and ")} can't ${r.then.verb}: for ${cant.length > 1 ? "them" : "it"} this rule is skipped` })
       }
+      if (r.then.verb === "shoot" && (r.then.target?.side === "ally" || r.then.target?.side === "me"))
+        out.push({ line: r.line, message: `a gun never fires on its own side, so this rule does nothing` })
       const waitsForLoad = r.when.some((c) => ("self" in c && c.self === "ready") || ("not" in c && "self" in c.not && c.not.self === "reloading"))
       if (r.then.verb === "shoot" && waitsForLoad)
         out.push({ line: r.line, message: `tip: "shoot" already waits for the reload. With "ready" first, the gun turns onto its target only once loaded, so it fires later. Keep it only to move between shots` })
