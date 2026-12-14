@@ -96,8 +96,6 @@ export const RULES = {
   hillRadius: 4,
   /** seconds a side has to hold the hill, all told, to win there and then; 0 turns the hill off */
   hillWin: 60,
-  /** turrets one side can have standing at once, so a wall of free guns can't stall a match */
-  maxTurrets: 3,
   /** a target this close is near, and one beyond this is far */
   closeBy: 5,
   farOff: 15,
@@ -618,8 +616,7 @@ export class Match {
 
   /** Whether an engineer may put up a turret: one of its own standing at a time, and its side under its limit. */
   private mayBuildTurret(u: Unit) {
-    const standing = this.units.filter((t) => t.kind === "turret" && t.team === u.team && this.alive(t))
-    return standing.length < RULES.maxTurrets && !standing.some((t) => t.builder === u.id)
+    return !this.units.some((t) => t.kind === "turret" && t.builder === u.id && this.alive(t))
   }
 
   /** Whether a gun can fire at a point without its blast catching an ally: always, if its shot doesn't burst. */
