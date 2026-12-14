@@ -9,7 +9,7 @@ A platoon costs at most **20** points.
 | Unit | Cost | Health | Speed | Gun | Range | Reload | Damage | Special |
 |---|---|---|---|---|---|---|---|---|
 | marine | 2 | 100 | 2.2 | rifle, fast bullet (30/s) | 0 to 13 | 2.4 s | 11 | turns fast |
-| tank | 7 | 500 | 1.1 | cannon, slow shell (9/s) | 3 to 20 | 4 s | 80, plus 30 to all other units within 1.5 of the hit | shells blast a crater; the hull turns slowly, and the turret turns at 0.8 rad/s; needs a gap two units wide to pass |
+| tank | 7 | 500 | 1.1 | cannon, slow shell (9/s) | 3 to 20 | 4 s | 80, plus 30 to all other units within 1.5 of the hit | shells go through up to 3 cells of built wall and blast a crater; the hull turns slowly, and the turret turns at 0.8 rad/s; needs a gap two units wide to pass |
 | engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `build turret` puts up a turret; `repair` mends tanks and turrets (20 a second) |
 | tech | 3 | 80 | 1.9 | none | | | | `heal` mends soldiers (16 a second); the only unit that can `shout` |
 
@@ -35,7 +35,7 @@ A match is played on one of four maps, each mirrored through its middle so neith
 - The field is 48 by 28, in 3D. Blue starts at the left, and red at the right. The field is mirrored, so the two sides start equal. Hills rise along its edges.
 - The ground is made of cells half a unit on a side. A unit can step up or down one cell; two cells or more, up a wall or out of a pit, stop it. A tank also needs a gap at least two units wide.
 - Shots fly straight, with no drop, from the muzzle to where the target stood. Ground and walls stop them. A wall one unit high blocks shots but not sight; a wall one and a half units high blocks both.
-- A tank shell blasts a crater: it clears the ground within a unit of where it lands, walls and earth alike. Shells that land in the open dig pits; enough of them make a moat.
+- A tank shell blasts a crater: it clears the ground within a unit of where it lands, walls and earth alike. Shells that land in the open dig pits; enough of them make a moat. A shell goes through built wall up to three cells thick, and clears those cells on its way; it bursts in the fourth cell, or on the first earth or unit it meets. A tank counts such a wall as no cover, so `covered` and `exposed` treat it as open.
 - An engineer builds walls a cell at a time, every 0.6 s, up to one and a half units over the ground it stands on. `fortify between me and T` raises the spot in front of it. `wall off T` builds a line across T's way in, out to eight units each side.
 - Units remember where they last saw each enemy. `advance` heads for the nearest place an enemy was last seen, and toward the enemy's end of the field when there's none.
 
@@ -141,6 +141,7 @@ Every 4 games of a pairing cover the four maps, and every 8 play each map from e
 
 ## Patch notes: season 3
 
+- Tank shells pierce built wall up to three cells thick. Earth and units still stop them.
 - Turrets have no limit. An engineer builds one every 4 s for as long as its rule holds. Before, the limit was three a side, but engineers that started together all finished, so a side often had more.
 - Only the shouter's own side hears a shout. Before, an enemy tech's shout on the same topic named one of your own units as `target of` it, and your units shot their own side.
 - `shoot` never fires on a unit of its own side. A shot also waits while an ally stands beside its line, not only on it, because a shot strays.

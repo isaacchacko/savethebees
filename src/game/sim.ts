@@ -25,6 +25,8 @@ interface Gun {
   steady: number
   spread: number
   splash?: number
+  /** built wall cells a shot goes through before the next thing stops it */
+  pierce?: number
 }
 
 interface Stats {
@@ -49,7 +51,7 @@ export const STATS: Record<Kind, Stats> = {
   },
   tank: {
     hp: 500, speed: 1.1, turn: 0.7, aimTurn: 0.8, radius: 1, height: 1.7, vision: 20, cone: 1.4, clearance: 2,
-    gun: { damage: 80, reload: 4, min: 3, max: 20, speed: 9, steady: 1, spread: 0.012, splash: 1.5 },
+    gun: { damage: 80, reload: 4, min: 3, max: 20, speed: 9, steady: 1, spread: 0.012, splash: 1.5, pierce: 3 },
   },
   engineer: { hp: 90, speed: 1.8, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 14, cone: 1.4, clearance: 0 },
   tech: { hp: 80, speed: 1.9, turn: 6, aimTurn: 6, radius: 0.3, height: 1.5, vision: 16, cone: 2.1, clearance: 0 },
@@ -192,6 +194,8 @@ export interface Shot {
   team: 0 | 1
   flown: number
   at?: number
+  /** the wall cells it has gone through */
+  pierced: number
   /** where it was, a step ago, for drawing its streak */
   px: number
   py: number
@@ -506,7 +510,7 @@ export class Match {
     const from = this.muzzle(u)
     const to = this.chest(o)
     const p = this.probe(from, to, u)
-    if (p.what === "ground") return "cover"
+    if (p.what === "ground" && !this.pierces(u, from, to)) return "cover"
     if (p.what === "unit" && p.unit !== o) return p.unit.team === u.team ? "ally" : "other"
     // a shot strays by up to its gun's spread, so an ally beside the line is in the way too
     const g = STATS[u.kind].gun
@@ -522,6 +526,24 @@ export class Match {
       if (off < STATS[a.kind].radius + 0.15 + along * (g?.spread ?? 0)) return "ally"
     }
     return "clear"
+  }
+
+  /** Whether u's gun goes through everything solid between two points: built wall only, no more cells than it pierces. */
+  private pierces(u: Unit, from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }) {
+    const most = STATS[u.kind].gun?.pierce ?? 0
+    if (!most) return false
+    const t = this.terrain
+    const len = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)
+    const cells = new Set<string>()
+    for (let d = 0; d <= len; d += t.cell / 4) {
+      const f = d / len
+      const cell = t.cellOf(from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f, from.z + (to.z - from.z) * f)
+      const fill = t.get(...cell)
+      if (fill === EARTH) return false
+      if (fill === FORT) cells.add(cell.join())
+      if (cells.size > most) return false
+    }
+    return true
   }
 
   // ---------- reading a program ----------
@@ -1112,30 +1134,56 @@ export class Match {
     this.shots.push({
       x: from.x, y: from.y, z: from.z, px: from.x, py: from.y, pz: from.z,
       dx: Math.sin(yaw) * Math.cos(pitch), dy: Math.sin(pitch), dz: Math.cos(yaw) * Math.cos(pitch),
-      gun: g, owner: u.id, team: u.team, flown: 0, at: target,
+      gun: g, owner: u.id, team: u.team, flown: 0, at: target, pierced: 0,
     })
   }
 
-  /** Every shot flies on by a ray as long as its step, and lands on the first thing that ray meets. */
+  /** Every shot flies on by a ray as long as its step, and lands on the first thing that ray meets, unless it can pierce it. */
   private fly(dt: number) {
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const p = this.shots[i]
-      const len = p.gun.speed * dt
+      let len = p.gun.speed * dt
       p.px = p.x
       p.py = p.y
       p.pz = p.z
       const owner = this.units[p.owner]
-      const ray = new RAPIER.Ray({ x: p.x, y: p.y, z: p.z }, { x: p.dx, y: p.dy, z: p.dz })
-      const hit = this.world.castRay(ray, len, true, undefined, undefined, owner.collider, undefined, (c) => {
-        const o = this.owners.get(c.handle)
-        return !o || this.alive(o)
-      })
-      if (hit) {
+      let landed = false
+      // a pierced wall cell stays in the physics until the step ends, so a ray can meet it again: it passes on
+      for (let tries = 0; tries < 12 && len > 0; tries++) {
+        const ray = new RAPIER.Ray({ x: p.x, y: p.y, z: p.z }, { x: p.dx, y: p.dy, z: p.dz })
+        const hit = this.world.castRay(ray, len, true, undefined, undefined, owner.collider, undefined, (c) => {
+          const o = this.owners.get(c.handle)
+          return !o || this.alive(o)
+        })
+        if (!hit) break
         const at = { x: p.x + p.dx * hit.timeOfImpact, y: p.y + p.dy * hit.timeOfImpact, z: p.z + p.dz * hit.timeOfImpact }
-        this.land(p, at, this.owners.get(hit.collider.handle))
+        const o = this.owners.get(hit.collider.handle)
+        // ground: a shell bores through built wall, a cell at a time, and goes on from the far side
+        const past = o ? undefined : this.bore(p, at)
+        if (past !== undefined) {
+          const on = past + 0.05
+          p.x += p.dx * on
+          p.y += p.dy * on
+          p.z += p.dz * on
+          p.flown += on
+          len -= on
+          continue
+        }
+        if (!o) {
+          const stop = this.stopAt(p, at)
+          this.land(p, stop)
+          landed = true
+          break
+        }
+        this.land(p, at, o)
+        landed = true
+        break
+      }
+      if (landed) {
         this.shots.splice(i, 1)
         continue
       }
+      len = Math.max(0, len)
       p.x += p.dx * len
       p.y += p.dy * len
       p.z += p.dz * len
@@ -1144,27 +1192,70 @@ export class Match {
     }
   }
 
-  private land(p: Shot, at: { x: number; y: number; z: number }, hit?: Unit) {
-    const owner = this.units[p.owner]
-    const hurt = (o: Unit, amount: number) => {
-      if (!this.alive(o)) return
-      o.hp -= amount
-      owner.dealt += amount
-      if (o.hp <= 0) {
-        this.events.push({ kind: "death", unit: o.id })
-        this.log.push(`${this.time.toFixed(1)}s ${this.name(owner)} killed ${this.name(o)}${o.team === owner.team ? " (friendly fire)" : ""}`)
+  /**
+   * Walks a shot on from where it met the ground, cell by cell. Built wall gives way, up to the cells the gun pierces;
+   * an empty stretch past it, or no solid cell at all (one already pierced, not yet out of the physics), lets the shot
+   * on: then the distance to the far side, else undefined, and the shot stops in the cell it reached.
+   */
+  private bore(p: Shot, at: { x: number; y: number; z: number }) {
+    const t = this.terrain
+    const most = p.gun.pierce ?? 0
+    let entered = false
+    let last = ""
+    for (let d = 0.02; d <= t.cell * (most + 3); d += t.cell / 4) {
+      const cell = t.cellOf(at.x + p.dx * d, at.y + p.dy * d, at.z + p.dz * d)
+      if (cell.join() === last) continue
+      const fill = t.get(...cell)
+      if (fill === EMPTY) {
+        if (entered) return d
+        if (d > t.cell * 2.5) return d
+        continue
       }
+      entered = true
+      if (fill !== FORT || p.pierced >= most) return undefined
+      t.set(...cell, EMPTY)
+      this.events.push({ kind: "blast", ...t.centerOf(...cell), big: false })
+      p.pierced++
+      last = cell.join()
     }
-    if (hit) {
-      owner.hits++
-      hurt(hit, p.gun.damage)
-      this.events.push({ kind: "hit", ...at, unit: hit.id })
+    return undefined
+  }
+
+  /** Where a stopped shot bursts: in the first solid cell past the point it met. */
+  private stopAt(p: Shot, at: { x: number; y: number; z: number }) {
+    const t = this.terrain
+    for (let d = 0; d <= t.cell * 6; d += t.cell / 4) {
+      const here = { x: at.x + p.dx * d, y: at.y + p.dy * d, z: at.z + p.dz * d }
+      if (t.get(...t.cellOf(here.x, here.y, here.z)) !== EMPTY) return d ? here : at
     }
+    return at
+  }
+
+  /** A shot's full damage to the unit it struck. */
+  private strike(p: Shot, at: { x: number; y: number; z: number }, hit: Unit) {
+    this.units[p.owner].hits++
+    this.hurt(p, hit, p.gun.damage)
+    this.events.push({ kind: "hit", ...at, unit: hit.id })
+  }
+
+  private hurt(p: Shot, o: Unit, amount: number) {
+    if (!this.alive(o)) return
+    const owner = this.units[p.owner]
+    o.hp -= amount
+    owner.dealt += amount
+    if (o.hp <= 0) {
+      this.events.push({ kind: "death", unit: o.id })
+      this.log.push(`${this.time.toFixed(1)}s ${this.name(owner)} killed ${this.name(o)}${o.team === owner.team ? " (friendly fire)" : ""}`)
+    }
+  }
+
+  private land(p: Shot, at: { x: number; y: number; z: number }, hit?: Unit) {
+    if (hit) this.strike(p, at, hit)
     if (p.gun.splash) {
       for (const o of this.units) {
         if (o === hit) continue
         const c = this.chest(o)
-        if (Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z) < p.gun.splash + STATS[o.kind].radius) hurt(o, RULES.splashDamage)
+        if (Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z) < p.gun.splash + STATS[o.kind].radius) this.hurt(p, o, RULES.splashDamage)
       }
       // a crater: ground and walls within reach are blasted away, all but the bedrock
       this.terrain.sphere(at.x, at.y, at.z, RULES.crater, (old, j) => (j === 0 ? old : EMPTY))

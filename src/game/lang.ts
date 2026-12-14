@@ -171,7 +171,7 @@ export const PREDICATES: Record<Predicate, string> = {
   hurt: "T is below seven tenths of its health",
   fresh: "T is at seven tenths of its health or more",
   exposed: "nothing stands between your gun and T",
-  covered: "ground or a wall stands between your gun and T",
+  covered: "ground or a wall stands between your gun and T (a tank shell goes through built wall up to three cells thick)",
 }
 
 export const SELF: Record<string, { cond: SelfCond; doc: string }> = {
