@@ -701,6 +701,8 @@ export class Match {
       if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank" || o?.kind === "turret")) continue
       if (v === "repair" && (u.kind !== "engineer" || (o?.kind !== "tank" && o?.kind !== "turret"))) continue
       if (v === "build turret" && u.kind !== "engineer") continue
+      // one mender at a time: when another already mends T, this one goes on to its next rule instead of standing idle
+      if ((v === "repair" || v === "heal") && this.mendedBy(o!, u)) continue
       if (v === "shout" && u.kind !== "tech") continue
       if ((v === "fortify between me and" || v === "wall off") && u.kind !== "engineer") continue
       const key = `${r.line}:${o?.id ?? ""}`
@@ -712,6 +714,16 @@ export class Match {
       return
     }
     u.act = undefined
+  }
+
+  /** Whether an ally other than u stands within reach of o and mends it, and has the better claim: u isn't in reach, or it came first. */
+  private mendedBy(o: Unit, u: Unit) {
+    const inReach = (m: Unit) => this.dist(m, o) <= RULES.reach + STATS[o.kind].radius
+    return this.units.some(
+      (m) =>
+        m !== u && this.alive(m) && m.team === u.team && m.act?.target === o.id &&
+        (m.act.action.verb === "repair" || m.act.action.verb === "heal") && inReach(m) && (!inReach(u) || m.id < u.id),
+    )
   }
 
   // ---------- moving ----------

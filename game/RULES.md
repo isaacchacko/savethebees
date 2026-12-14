@@ -141,6 +141,7 @@ Every 4 games of a pairing cover the four maps, and every 8 play each map from e
 
 ## Patch notes: season 3
 
+- Only one unit mends a target at a time. A second unit whose `repair` or `heal` names a target that another already mends goes on to its next rule, so it no longer stands idle beside the target.
 - Tank shells pierce built wall up to three cells thick. Earth and units still stop them.
 - Turrets have no limit. An engineer builds one every 4 s for as long as its rule holds. Before, the limit was three a side, but engineers that started together all finished, so a side often had more.
 - Only the shouter's own side hears a shout. Before, an enemy tech's shout on the same topic named one of your own units as `target of` it, and your units shot their own side.
