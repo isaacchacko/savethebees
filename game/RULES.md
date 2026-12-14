@@ -46,7 +46,7 @@ A match is played on one of four maps, each mirrored through its middle so neith
 - A unit does **one action at a time**. Its gun reloads during all actions.
 - `shoot` turns the gun onto the target and holds it steady for a short time (0.5 s for a marine, 1 s for a tank). The gun fires when it is steady, loaded, in range, the target is in sight, and no cover and no ally blocks the shot. Otherwise the unit holds its fire and keeps its gun on the target.
 - A shot flies straight to the point where the target stood when the gun fired. A target that moves away in time is missed. Shots hit the first unit in their path, so **friendly fire is on**, though a unit won't fire while it sees an ally in its line of fire, and a tank won't fire a shell whose blast would catch an ally.
-- Only one tech or engineer can mend a unit at a time; a second one waits its turn.
+- Techs and engineers can mend one unit together. Each mender after the first adds half of what the mender before it adds.
 - Each game shuffles the start positions and reloads a little, so no two games play out the same.
 - A unit knows only the enemies that it sees. A tech's `shout` can tell allies about a target that they cannot see.
 
@@ -141,7 +141,7 @@ Every 4 games of a pairing cover the four maps, and every 8 play each map from e
 
 ## Patch notes: season 3
 
-- Only one unit mends a target at a time. A second unit whose `repair` or `heal` names a target that another already mends goes on to its next rule, so it no longer stands idle beside the target.
+- Menders work together on one unit. Each mender after the first adds half of what the mender before it adds, so two give one and a half times the rate and three give one and three quarters.
 - Tank shells pierce built wall up to three cells thick. Earth and units still stop them.
 - Turrets have no limit. An engineer builds one every 4 s for as long as its rule holds. Before, the limit was three a side, but engineers that started together all finished, so a side often had more.
 - Only the shouter's own side hears a shout. Before, an enemy tech's shout on the same topic named one of your own units as `target of` it, and your units shot their own side.

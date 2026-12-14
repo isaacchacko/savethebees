@@ -346,7 +346,7 @@ export class Match {
   /** sight and line of fire, worked out at most once a step for each pair */
   private sightCache = new Map<number, boolean>()
   /** who's been healed or repaired this step: one mender at a time, so menders can't stack on one unit */
-  private mended = new Set<number>()
+  private mended = new Map<number, number>()
   private fireCache = new Map<number, "clear" | "cover" | "ally" | "other">()
 
   /** the map this match is played on */
@@ -701,8 +701,6 @@ export class Match {
       if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank" || o?.kind === "turret")) continue
       if (v === "repair" && (u.kind !== "engineer" || (o?.kind !== "tank" && o?.kind !== "turret"))) continue
       if (v === "build turret" && u.kind !== "engineer") continue
-      // one mender at a time: when another already mends T, this one goes on to its next rule instead of standing idle
-      if ((v === "repair" || v === "heal") && this.mendedBy(o!, u)) continue
       if (v === "shout" && u.kind !== "tech") continue
       if ((v === "fortify between me and" || v === "wall off") && u.kind !== "engineer") continue
       const key = `${r.line}:${o?.id ?? ""}`
@@ -714,16 +712,6 @@ export class Match {
       return
     }
     u.act = undefined
-  }
-
-  /** Whether an ally other than u stands within reach of o and mends it, and has the better claim: u isn't in reach, or it came first. */
-  private mendedBy(o: Unit, u: Unit) {
-    const inReach = (m: Unit) => this.dist(m, o) <= RULES.reach + STATS[o.kind].radius
-    return this.units.some(
-      (m) =>
-        m !== u && this.alive(m) && m.team === u.team && m.act?.target === o.id &&
-        (m.act.action.verb === "repair" || m.act.action.verb === "heal") && inReach(m) && (!inReach(u) || m.id < u.id),
-    )
   }
 
   // ---------- moving ----------
@@ -1018,10 +1006,11 @@ export class Match {
       case "heal": {
         if (toward.d > RULES.reach + STATS[o!.kind].radius) return void this.travel(u, o!.x, o!.z)
         this.turnTo(u, facing, dt)
-        if (this.mended.has(o!.id)) return
-        this.mended.add(o!.id)
+        // menders work in tandem, but each one more on the same unit adds half what the one before it did
+        const n = this.mended.get(o!.id) ?? 0
+        this.mended.set(o!.id, n + 1)
         const before = o!.hp
-        o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + (a.action.verb === "repair" ? RULES.repairRate : RULES.healRate) * dt)
+        o!.hp = Math.min(STATS[o!.kind].hp, o!.hp + ((a.action.verb === "repair" ? RULES.repairRate : RULES.healRate) * dt) / 2 ** n)
         u.healed += o!.hp - before
         return
       }
