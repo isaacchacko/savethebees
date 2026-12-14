@@ -144,7 +144,7 @@ export const VERBS: Record<Verb, { doc: string; takes: Takes; who?: Kind[]; plac
   shoot: { doc: "turn onto T, steady, and fire once loaded, in range, in sight and with a clear line. It already waits for the reload: no need to check `ready` first", takes: "target", who: ["marine", "tank", "turret"] },
   "fortify between me and": { doc: "raise the ground a step between you and T, every few moments", takes: "target", who: ["engineer"], place: true },
   "wall off": { doc: "build a line of wall across T's way in, along the line first, then up", takes: "target", who: ["engineer"], place: true },
-  "build turret": { doc: "put up a turret in front of you, facing T if you name one (`build turret toward T`); one each standing at a time", takes: "optional", who: ["engineer"], place: true },
+  "build turret": { doc: "put up a turret in front of you, facing T if you name one (`build turret toward T`); no limit: check `my turret stands` to build only one", takes: "optional", who: ["engineer"], place: true },
   repair: { doc: "walk to T, a tank or a turret, and mend it", takes: "target", who: ["engineer"] },
   heal: { doc: "walk to T, a soldier (marine, engineer or tech), and mend it", takes: "target", who: ["tech"] },
   shout: { doc: 'call out a topic, and a target if you name one, to every ally near you: `shout "focus" weakest enemy`', takes: "topic", who: ["tech"] },

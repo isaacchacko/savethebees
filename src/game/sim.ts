@@ -614,11 +614,6 @@ export class Match {
     }
   }
 
-  /** Whether an engineer may put up a turret: one of its own standing at a time, and its side under its limit. */
-  private mayBuildTurret(u: Unit) {
-    return !this.units.some((t) => t.kind === "turret" && t.builder === u.id && this.alive(t))
-  }
-
   /** Whether a gun can fire at a point without its blast catching an ally: always, if its shot doesn't burst. */
   private splashSafe(u: Unit, at: { x: number; y: number; z: number }) {
     const splash = STATS[u.kind].gun?.splash
@@ -667,7 +662,6 @@ export class Match {
         const v = r.then.verb
         if (!["approach", "retreat from", "wall off", "fortify between me and", "build turret"].includes(v)) continue
         if ((v === "wall off" || v === "fortify between me and" || v === "build turret") && u.kind !== "engineer") continue
-        if (v === "build turret" && !this.mayBuildTurret(u)) continue
         const key = `${r.line}:place`
         if (u.act?.key !== key) {
           u.act = { key, action: r.then, t: 0, point: this.placeOf(u, r.then.target) }
@@ -684,7 +678,7 @@ export class Match {
       // techs heal soldiers; engineers repair tanks and turrets
       if (v === "heal" && (u.kind !== "tech" || o === u || o?.kind === "tank" || o?.kind === "turret")) continue
       if (v === "repair" && (u.kind !== "engineer" || (o?.kind !== "tank" && o?.kind !== "turret"))) continue
-      if (v === "build turret" && (u.kind !== "engineer" || !this.mayBuildTurret(u))) continue
+      if (v === "build turret" && u.kind !== "engineer") continue
       if (v === "shout" && u.kind !== "tech") continue
       if ((v === "fortify between me and" || v === "wall off") && u.kind !== "engineer") continue
       const key = `${r.line}:${o?.id ?? ""}`

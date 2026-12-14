@@ -13,7 +13,7 @@ A platoon costs at most **20** points.
 | engineer | 2 | 90 | 1.8 | none | | | | `fortify` and `wall off` build walls; `build turret` puts up a turret; `repair` mends tanks and turrets (20 a second) |
 | tech | 3 | 80 | 1.9 | none | | | | `heal` mends soldiers (16 a second); the only unit that can `shout` |
 
-An engineer's turret can't be bought: it takes 4 s of the engineer's work, and each engineer can have one standing at a time. It has 150 health and a light gun (9 damage every 2 s, range 14), sees all round, can't move, and fires by itself at the weakest enemy it can hit.
+An engineer's turret can't be bought: it takes 4 s of the engineer's work, and an engineer can build as many as it likes: `my turret stands` tells it whether one it built still stands. It has 150 health and a light gun (9 damage every 2 s, range 14), sees all round, can't move, and fires by itself at the weakest enemy it can hit.
 
 Vision: marine 18, tank 20, engineer 14, tech 16. Each unit sees in a cone in front of it and all around within 3. Ground and walls block vision.
 
@@ -141,7 +141,7 @@ Every 4 games of a pairing cover the four maps, and every 8 play each map from e
 
 ## Patch notes: season 3
 
-- A side has no limit on turrets: each engineer can have one turret at a time. Before, the limit was three a side, but engineers that started together all finished, so a side often had more.
+- Turrets have no limit. An engineer builds one every 4 s for as long as its rule holds. Before, the limit was three a side, but engineers that started together all finished, so a side often had more.
 - Only the shouter's own side hears a shout. Before, an enemy tech's shout on the same topic named one of your own units as `target of` it, and your units shot their own side.
 - `shoot` never fires on a unit of its own side. A shot also waits while an ally stands beside its line, not only on it, because a shot strays.
 - New words: `close in on T`; `near`, `far` and `can hit me` about a target; `shell incoming`, `bullet incoming` and `my turret stands` about yourself.
