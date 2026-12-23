@@ -7,37 +7,43 @@ const unit = (id: string, salt: number) => {
   return (h % 1000) / 1000
 }
 
-/** n points spaced evenly by distance along an ellipse, in percent of the page, the first at the top. */
-function ring(n: number, rx = 41, ry = 32) {
-  const steps = 720
-  const at = (k: number) => {
-    const a = (k / steps) * 2 * Math.PI - Math.PI / 2
-    return { x: 50 + rx * Math.cos(a), y: 50 + ry * Math.sin(a) }
+// in vw on a 16:10 screen; the year's box, and how tall a vh is
+const VH = 0.625
+const YEAR = { w: 30, h: 12 }
+
+/**
+ * The coarsest grid that holds n photos with the year's cells left empty, and its cells
+ * nearest the year first, so the board grows out from the middle and gets finer as it fills.
+ */
+function layout(n: number) {
+  for (let rows = 3; ; rows++) {
+    const cols = Math.round(rows * 1.6)
+    const cell = { w: 100 / cols, h: (100 / rows) * VH }
+    const photo = Math.min(cell.w * 0.82, (cell.h * 0.82) / 1.3)
+    const cells = []
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const dx = (c + 0.5) * cell.w - 50
+        const dy = ((r + 0.5) / rows) * 100 * VH - 50 * VH
+        const clear = Math.abs(dx) > YEAR.w / 2 + photo / 2 || Math.abs(dy) > YEAR.h / 2 + (photo * 1.3) / 2
+        if (clear) cells.push({ x: ((c + 0.5) / cols) * 100, y: ((r + 0.5) / rows) * 100, d: Math.hypot(dx, dy) })
+      }
+    if (cells.length >= n) return { photo, cells: cells.sort((a, b) => a.d - b.d) }
   }
-  const lengths = [0]
-  for (let k = 1; k <= steps; k++) {
-    const [p, q] = [at(k - 1), at(k)]
-    // percent of width counts more than percent of height on a 16:10 screen
-    lengths.push(lengths[k - 1] + Math.hypot((q.x - p.x) * 1.6, q.y - p.y))
-  }
-  return Array.from({ length: n }, (_, i) => {
-    const target = (i / n) * lengths[steps]
-    return at(lengths.findIndex((l) => l >= target))
-  })
 }
 
 export default function Board() {
-  const spots = ring(pins.length)
+  const { photo, cells } = layout(pins.length)
   return (
     <main>
       <h1>2027</h1>
-      <ul className="pins" style={{ "--scale": Math.min(1, Math.sqrt(6 / pins.length)) } as React.CSSProperties}>
+      <ul className="pins" style={{ "--photo": `${photo}vw` } as React.CSSProperties}>
         {pins.map((p, i) => {
-          // oldest pin at the top, with a little jitter
-          const spot = spots[pins.length - 1 - i]
+          // oldest pin nearest the year, with a little jitter
+          const cell = cells[pins.length - 1 - i]
           const style = {
-            "--x": `${spot.x + (unit(p.id, 1) - 0.5) * 4}%`,
-            "--y": `${spot.y + (unit(p.id, 2) - 0.5) * 4}%`,
+            "--x": `${cell.x + (unit(p.id, 1) - 0.5) * 2}%`,
+            "--y": `${cell.y + (unit(p.id, 2) - 0.5) * 3}%`,
             "--tilt": `${(unit(p.id, 3) - 0.5) * 14}deg`,
           } as React.CSSProperties
           return (

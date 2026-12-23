@@ -61,9 +61,9 @@ h1 {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  /* smaller as the board fills, so the ring never overlaps */
-  width: calc(clamp(120px, min(15vw, 22vh), 220px) * var(--scale, 1));
-  padding: 8px 8px 24px;
+  width: var(--photo);
+  box-sizing: border-box;
+  padding: 0.6vw 0.6vw 1.6vw;
   background: #fff;
   box-shadow: 0 2px 6px #1f3a1a33, 0 10px 24px #1f3a1a1f;
   transform: translate(-50%, -50%) rotate(var(--tilt));
@@ -74,8 +74,8 @@ h1 {
   position: absolute;
   top: -10px;
   left: 50%;
-  width: 70px;
-  height: 20px;
+  width: 35%;
+  height: 10%;
   background: #f4ecc8b3;
   transform: translateX(-50%) rotate(calc(var(--tilt) * -1.5));
 }
@@ -87,7 +87,7 @@ h1 {
   object-fit: cover;
 }
 
-/* on a phone the ring is too tight: the year on top, the photos in two columns under it */
+/* on a phone the collage is too tight: the year on top, the photos in two columns under it */
 @media (max-width: 640px) {
   main {
     display: block;
@@ -111,7 +111,7 @@ h1 {
     left: auto;
     top: auto;
     width: auto;
-    --scale: 1;
+    padding: 8px 8px 24px;
     transform: rotate(var(--tilt));
   }
 }

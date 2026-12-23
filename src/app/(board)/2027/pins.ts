@@ -1,5 +1,11 @@
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
 export const pins = [
+  { id: "803118546098773014", img: "1698fe5a7b1ee04f33460b309ece81a4", alt: "a balcony with red railings above city buildings" },
+  { id: "803118546098773013", img: "84a9042146cee3af3bed30926a26048b", alt: "a man in a tuxedo holding an Oscar and pointing at the camera" },
+  { id: "803118546098773012", img: "615c6a2fb2e9acef34cd5941e254c14b", alt: "a laptop on a desk covered in code and wires" },
+  { id: "803118546098773010", img: "b8010034b15b65fd0ded52b66873e426", alt: "cooking on a stove among other foods and condiments" },
+  { id: "803118546098773004", img: "270a82587f26ddfc1f5afa66df449ae8", alt: "pouring coffee in front of an espresso machine" },
+  { id: "803118546098772998", img: "e16d5205d8e7873cf07c9e83b160daf0", alt: "a person standing on a car at sunset under power lines" },
   { id: "803118546098772933", img: "64f63c364dfe9c8e8e4c198e96fdfec0", alt: "Superfeet Run Cushion insoles" },
   { id: "803118546098772917", img: "6e070a3a395bd711654157549acf1019", alt: "a man running by the ocean at sunset, palm trees behind him" },
   { id: "803118546098772915", img: "c525122d9c629bdd6762ccfe9cccda1c", alt: "a woman running down a street at sunset" },
