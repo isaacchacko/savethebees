@@ -4,6 +4,7 @@ import { Fragment } from "react"
 import { notFound } from "next/navigation"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
 import Prose from "../Prose"
+import Board from "../Board"
 
 interface Props {
   params: Promise<{ slug?: string[] }>
@@ -12,11 +13,15 @@ interface Props {
 export const dynamicParams = false
 
 export function generateStaticParams() {
-  return all().map((p) => ({ slug: p.slug }))
+  return [...all().map((p) => ({ slug: p.slug })), { slug: [process.env.BOARD_ID!] }]
 }
 
+const isBoard = (slug?: string[]) => slug?.length === 1 && slug[0] === process.env.BOARD_ID
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const pages = trail((await params).slug ?? [])
+  const { slug } = await params
+  if (isBoard(slug)) return { title: "2027 · Isaac Chacko", robots: { index: false, follow: false } }
+  const pages = trail(slug ?? [])
   return {
     title: pages && pages.length > 1 ? `${pages.at(-1)!.title} · Isaac Chacko` : "Isaac Chacko",
     description: pages?.at(-1)!.description,
@@ -66,7 +71,9 @@ function Pages({ pages }: { pages: Page[] }) {
 }
 
 export default async function PageView({ params }: Props) {
-  const pages = trail((await params).slug ?? [])
+  const { slug } = await params
+  if (isBoard(slug)) return <Board />
+  const pages = trail(slug ?? [])
   if (!pages) notFound()
   const page = pages.at(-1)!
   const home = pages.length === 1
