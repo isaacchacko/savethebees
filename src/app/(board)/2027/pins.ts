@@ -2,6 +2,17 @@
 export const groups = ["build", "plan", "archive", "rooms", "listen", "live", "run"] as const
 export type Group = (typeof groups)[number]
 
+/** What each theme is called on the paper, and a line under it in Isaac's words where he gave one. */
+export const themes: Record<Group, { label: string; note?: string }> = {
+  build: { label: "build", note: "print farms, and robot arms and cameras that agents can run" },
+  plan: { label: "plan" },
+  archive: { label: "hoard", note: "images, writing, video, recordings of me" },
+  rooms: { label: "rooms" },
+  listen: { label: "physical media", note: "cds, records, record players" },
+  live: { label: "live" },
+  run: { label: "run", note: "a marathon in january, then a lot, for life" },
+}
+
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
 export type Pin = { id: string; group: Group; img: string; alt: string }
 
