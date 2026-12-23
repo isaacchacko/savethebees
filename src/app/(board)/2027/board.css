@@ -45,21 +45,44 @@ body {
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* the two walls meet at the seam, x = 0, each turned 45deg toward the viewer */
 .wall {
   position: absolute;
-  inset: 0;
-  overflow: visible;
-  filter: drop-shadow(0 30px 40px #1f3a1a22);
+  top: 0;
+  transform-style: preserve-3d;
 }
 
+.wall.left {
+  transform-origin: right center;
+  transform: rotateY(45deg);
+}
+
+.wall.right {
+  transform-origin: left center;
+  transform: rotateY(-45deg);
+}
+
+.wall svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* the left wall faces a little away from the light */
+.wall.left svg {
+  filter: brightness(0.97);
+}
+
+/* a square laid flat with one corner in the seam, its edges along the foot of each wall */
 .floor {
   position: absolute;
-  height: 1400px;
-  transform-origin: top;
-  transform: rotateX(90deg);
+  left: 0;
+  transform-origin: 0 0;
+  transform: rotateX(90deg) rotateZ(45deg);
   background-color: var(--paper);
-  background-image: linear-gradient(#dfe9d300, #dfe9d3 85%), var(--grid);
-  background-size: 100% 100%, var(--grid-size);
+  background-image: var(--grid);
+  background-size: var(--grid-size);
+  box-shadow: inset 0 0 120px #1f3a1a18;
+  mask-image: radial-gradient(circle at 0 0, #000 45%, transparent 85%);
   transition: opacity 0.6s;
 }
 
@@ -69,10 +92,12 @@ body {
   opacity: 0;
 }
 
+/* standing on the floor at the foot of the corner */
 .year {
   position: absolute;
+  left: 0;
   margin: 0;
-  transform: translate(-50%, -50%) translateZ(60px);
+  transform: translate(-50%, -100%) translateZ(330px);
   font-size: 220px;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -186,7 +211,7 @@ body {
 }
 
 .back header small {
-  font-size: 0.9em;
+  font-size: 0.72em;
   opacity: 0.75;
 }
 

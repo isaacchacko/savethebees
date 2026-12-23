@@ -1,12 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 export interface Cubby {
   group: string
   label: string
   note?: string
-  /** the hole's top left corner on the wall, and its size, in wall px */
+  /** the hole's top left corner on its wall, and its size, in wall px */
   x: number
   y: number
   w: number
@@ -16,16 +16,28 @@ export interface Cubby {
   photos: { id: string; src: string; alt: string; size: number; x: number; y: number; tilt: number }[]
 }
 
+/** One wall of the corner; the left one ends at the seam on its right, the right one starts there. */
+export interface Wall {
+  side: "left" | "right"
+  width: number
+  height: number
+  cubbies: Cubby[]
+}
+
 const PERSPECTIVE = 1400
+const DIAGONAL = Math.SQRT1_2
 
-/** The camera, as a transform on the world: a point of the wall to face, how close, and a tilt. */
-type Camera = { cx: number; cy: number; z: number; rx: number; ry: number }
+/** Where a cubby's mouth is in the room, with the seam's top at the origin, and which way its wall turns. */
+function place(wall: Wall, c: Cubby) {
+  const along = wall.side === "left" ? c.x + c.w / 2 - wall.width : c.x + c.w / 2
+  return { x: along * DIAGONAL, y: c.y + c.h / 2, z: Math.abs(along) * DIAGONAL, turn: wall.side === "left" ? 45 : -45 }
+}
 
-export default function Garden({ width, height, cubbies }: { width: number; height: number; cubbies: Cubby[] }) {
+export default function Garden({ walls }: { walls: Wall[] }) {
+  const all = walls.flatMap((wall) => wall.cubbies.map((c) => ({ wall, c })))
   const [focus, setFocus] = useState<number | null>(null)
   const [view, setView] = useState({ w: 1440, h: 900 })
   const [tilt, setTilt] = useState({ x: 0, y: 0 })
-  const stage = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const measure = () => setView({ w: window.innerWidth, h: window.innerHeight })
@@ -34,7 +46,7 @@ export default function Garden({ width, height, cubbies }: { width: number; heig
     return () => window.removeEventListener("resize", measure)
   }, [])
 
-  const step = useCallback((by: number) => setFocus((f) => (f === null ? 0 : (f + by + cubbies.length) % cubbies.length)), [cubbies.length])
+  const step = useCallback((by: number) => setFocus((f) => (f === null ? 0 : (f + by + all.length) % all.length)), [all.length])
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -46,27 +58,25 @@ export default function Garden({ width, height, cubbies }: { width: number; heig
     return () => window.removeEventListener("keydown", key)
   }, [step])
 
-  // the whole wall, with room for the floor, fits the screen
-  const fit = Math.min(view.w / width, view.h / height) * 0.92
+  const { width, height } = walls[0]
+  // both walls, seen across the corner, fit the screen
+  const fit = Math.min(view.w / (width * 2 * DIAGONAL), view.h / height) * 0.95
 
-  let camera: Camera = { cx: width / 2, cy: height / 2, z: 0, rx: 4 - tilt.y * 5, ry: tilt.x * 7 }
+  // from across the room, looking into the corner, a little above the middle
+  let camera = { x: 0, y: height * 0.56, z: 0, push: -900, rx: 3 - tilt.y * 4, ry: tilt.x * 10 }
   if (focus !== null) {
-    const c = cubbies[focus]
-    // near enough that the back face fills most of the screen, but never past the cubby's mouth
+    const { wall, c } = all[focus]
+    const at = place(wall, c)
+    // face the cubby's wall, near enough that the back face fills most of the screen, never past its mouth
     const want = Math.min((view.w * 0.8) / (c.w * fit), (view.h * 0.8) / (c.h * fit))
     const back = PERSPECTIVE * (1 - 1 / want)
-    const z = Math.min(back + c.depth * fit, PERSPECTIVE * 0.9)
-    camera = { cx: c.x + c.w / 2, cy: c.y + c.h / 2, z, rx: 0, ry: 0 }
+    camera = { x: at.x, y: at.y, z: at.z, push: Math.min(back + c.depth * fit, PERSPECTIVE * 0.9), rx: 0, ry: -at.turn }
   }
 
-  const world = `translateZ(${camera.z}px) rotateX(${camera.rx}deg) rotateY(${camera.ry}deg) scale3d(${fit}, ${fit}, ${fit}) translate(${-camera.cx}px, ${-camera.cy}px)`
-
-  // the wall with a hole for each cubby; even-odd fill leaves the holes open, to the eye and the mouse
-  const holes = cubbies.map((c) => `M${c.x} ${c.y}h${c.w}v${c.h}h${-c.w}Z`).join("")
+  const world = `translateZ(${camera.push}px) rotateX(${camera.rx}deg) rotateY(${camera.ry}deg) scale3d(${fit}, ${fit}, ${fit}) translate3d(${-camera.x}px, ${-camera.y}px, ${-camera.z}px)`
 
   return (
     <div
-      ref={stage}
       className="stage"
       data-focused={focus !== null || undefined}
       onPointerMove={(e) => {
@@ -76,72 +86,87 @@ export default function Garden({ width, height, cubbies }: { width: number; heig
       onClick={() => setFocus(null)}
       style={{ perspective: `${PERSPECTIVE}px` }}
     >
-      <div className="world" style={{ width, height, transform: world }}>
-        <div className="floor" style={{ width: width * 1.8, left: -width * 0.4, top: height }} />
-        <svg className="wall" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
-          <defs>
-            <pattern id="fine" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M20 0H0V20" fill="none" stroke="var(--fine)" strokeWidth="1" />
-            </pattern>
-            <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
-              <rect width="100" height="100" fill="var(--paper)" />
-              <rect width="100" height="100" fill="url(#fine)" />
-              <path d="M100 0H0V100" fill="none" stroke="var(--bold)" strokeWidth="1.5" />
-            </pattern>
-          </defs>
-          <path d={`M0 0H${width}V${height}H0Z${holes}`} fill="url(#grid)" fillRule="evenodd" />
-        </svg>
+      <div className="world" style={{ transform: world }}>
+        <div className="floor" style={{ top: height, width: width * 1.2, height: width * 1.2 }} />
 
-        <h1 className="year" style={{ left: width / 2, top: height / 2 }}>
-          2027
-        </h1>
-
-        {cubbies.map((c, i) => (
+        {walls.map((wall) => (
           <div
-            key={c.group}
-            className="cubby"
-            role="button"
-            tabIndex={0}
-            aria-label={`${c.label}${c.note ? `: ${c.note}` : ""}`}
-            aria-pressed={focus === i}
-            data-open={focus === i || undefined}
-            style={{ left: c.x, top: c.y, width: c.w, height: c.h, "--depth": `${c.depth}px` } as React.CSSProperties}
-            onClick={(e) => {
-              e.stopPropagation()
-              setFocus(focus === i ? null : i)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault()
-                setFocus(focus === i ? null : i)
-              }
-            }}
+            key={wall.side}
+            className={`wall ${wall.side}`}
+            style={{ width: wall.width, height: wall.height, left: wall.side === "left" ? -wall.width : 0 }}
           >
-            <span className="sign" style={{ fontSize: c.w * 0.075 }}>
-              {c.label}
-            </span>
-            <div className="face side left" />
-            <div className="face side right" />
-            <div className="face side top" />
-            <div className="face side bottom" />
-            <div className="face back">
-              <header style={{ fontSize: c.w * 0.05 }}>
-                <strong>{c.label}</strong>
-                {c.note && <small>{c.note}</small>}
-              </header>
-              <ul>
-                {c.photos.map((p) => (
-                  <li
-                    key={p.id}
-                    style={{ left: p.x, top: p.y, width: p.size, "--tilt": `${p.tilt}deg` } as React.CSSProperties}
-                  >
-                    <img src={p.src} alt={p.alt} loading="lazy" draggable={false} />
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <svg width={wall.width} height={wall.height} viewBox={`0 0 ${wall.width} ${wall.height}`} aria-hidden>
+              <defs>
+                <pattern id={`fine-${wall.side}`} width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M20 0H0V20" fill="none" stroke="var(--fine)" strokeWidth="1" />
+                </pattern>
+                <pattern id={`grid-${wall.side}`} width="100" height="100" patternUnits="userSpaceOnUse">
+                  <rect width="100" height="100" fill="var(--paper)" />
+                  <rect width="100" height="100" fill={`url(#fine-${wall.side})`} />
+                  <path d="M100 0H0V100" fill="none" stroke="var(--bold)" strokeWidth="1.5" />
+                </pattern>
+              </defs>
+              {/* even-odd fill leaves a hole for each cubby, open to the eye and the mouse */}
+              <path
+                d={`M0 0H${wall.width}V${wall.height}H0Z${wall.cubbies.map((c) => `M${c.x} ${c.y}h${c.w}v${c.h}h${-c.w}Z`).join("")}`}
+                fill={`url(#grid-${wall.side})`}
+                fillRule="evenodd"
+              />
+            </svg>
+
+            {wall.cubbies.map((c) => {
+              const i = all.findIndex((a) => a.c === c)
+              const open = () => setFocus(focus === i ? null : i)
+              return (
+                <div
+                  key={c.group}
+                  className="cubby"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${c.label}${c.note ? `: ${c.note}` : ""}`}
+                  aria-pressed={focus === i}
+                  data-open={focus === i || undefined}
+                  style={{ left: c.x, top: c.y, width: c.w, height: c.h, "--depth": `${c.depth}px` } as React.CSSProperties}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    open()
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      open()
+                    }
+                  }}
+                >
+                  <span className="sign" style={{ fontSize: c.w * 0.075 }}>
+                    {c.label}
+                  </span>
+                  <div className="face side left" />
+                  <div className="face side right" />
+                  <div className="face side top" />
+                  <div className="face side bottom" />
+                  <div className="face back">
+                    <header style={{ fontSize: c.w * 0.05 }}>
+                      <strong>{c.label}</strong>
+                      {c.note && <small>{c.note}</small>}
+                    </header>
+                    <ul>
+                      {c.photos.map((p) => (
+                        <li key={p.id} style={{ left: p.x, top: p.y, width: p.size, "--tilt": `${p.tilt}deg` } as React.CSSProperties}>
+                          <img src={p.src} alt={p.alt} loading="lazy" draggable={false} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         ))}
+
+        <h1 className="year" style={{ top: height }}>
+          2027
+        </h1>
       </div>
       <p className="hint">{focus === null ? "click a cubby" : "esc to step back · ← → for the next"}</p>
     </div>
