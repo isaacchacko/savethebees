@@ -61,7 +61,8 @@ h1 {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: clamp(120px, min(15vw, 22vh), 220px);
+  /* smaller as the board fills, so the ring never overlaps */
+  width: calc(clamp(120px, min(15vw, 22vh), 220px) * var(--scale, 1));
   padding: 8px 8px 24px;
   background: #fff;
   box-shadow: 0 2px 6px #1f3a1a33, 0 10px 24px #1f3a1a1f;
@@ -110,6 +111,7 @@ h1 {
     left: auto;
     top: auto;
     width: auto;
+    --scale: 1;
     transform: rotate(var(--tilt));
   }
 }
