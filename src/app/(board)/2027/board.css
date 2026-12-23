@@ -36,3 +36,80 @@ h1 {
   font-weight: 700;
   letter-spacing: -0.04em;
 }
+
+main {
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+h1 {
+  position: relative;
+  z-index: 1;
+}
+
+.pins {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a photo taped to the paper */
+.pins li {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(120px, min(15vw, 22vh), 220px);
+  padding: 8px 8px 24px;
+  background: #fff;
+  box-shadow: 0 2px 6px #1f3a1a33, 0 10px 24px #1f3a1a1f;
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+}
+
+.pins li::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 70px;
+  height: 20px;
+  background: #f4ecc8b3;
+  transform: translateX(-50%) rotate(calc(var(--tilt) * -1.5));
+}
+
+.pins img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+/* on a phone the ring is too tight: the year on top, the photos in two columns under it */
+@media (max-width: 640px) {
+  main {
+    display: block;
+    padding: 32px 16px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .pins {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+
+  .pins li {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    transform: rotate(var(--tilt));
+  }
+}
