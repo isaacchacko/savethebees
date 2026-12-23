@@ -115,3 +115,21 @@ h1 {
     transform: rotate(var(--tilt));
   }
 }
+
+/* a theme's name, written on the paper between the year and its photos */
+.label {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  font-size: clamp(0.9rem, 1.4vw, 1.3rem);
+  font-style: italic;
+  letter-spacing: 0.02em;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+@media (max-width: 640px) {
+  .label {
+    display: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { pins, srcOf } from "./pins"
+import { groups, pins, srcOf, type Pin } from "./pins"
 
 /** A stable number in [0, 1) from a pin id, so each photo keeps its tilt between builds. */
 const unit = (id: string, salt: number) => {
@@ -7,52 +7,65 @@ const unit = (id: string, salt: number) => {
   return (h % 1000) / 1000
 }
 
-// in vw on a 16:10 screen; the year's box, and how tall a vh is
+// how tall a vh is in vw, on a 16:10 screen
 const VH = 0.625
-const YEAR = { w: 30, h: 12 }
 
 /**
- * The coarsest grid that holds n photos with the year's cells left empty, and its cells
- * nearest the year first, so the board grows out from the middle and gets finer as it fills.
+ * Each theme is a pile of photos of its own, the piles spaced evenly on an ellipse around the
+ * year, oldest theme at the top. Photos shrink so the biggest pile still fits its share.
  */
-function layout(n: number) {
-  for (let rows = 3; ; rows++) {
-    const cols = Math.round(rows * 1.6)
-    const cell = { w: 100 / cols, h: (100 / rows) * VH }
-    const photo = Math.min(cell.w * 0.82, (cell.h * 0.82) / 1.3)
-    const cells = []
-    for (let r = 0; r < rows; r++)
-      for (let c = 0; c < cols; c++) {
-        const dx = (c + 0.5) * cell.w - 50
-        const dy = ((r + 0.5) / rows) * 100 * VH - 50 * VH
-        const clear = Math.abs(dx) > YEAR.w / 2 + photo / 2 || Math.abs(dy) > YEAR.h / 2 + (photo * 1.3) / 2
-        if (clear) cells.push({ x: ((c + 0.5) / cols) * 100, y: ((r + 0.5) / rows) * 100, d: Math.hypot(dx, dy) })
-      }
-    if (cells.length >= n) return { photo, cells: cells.sort((a, b) => a.d - b.d) }
-  }
+function layout() {
+  const themes = groups.map((group) => ({ group, members: pins.filter((p) => p.group === group).reverse() })).filter((t) => t.members.length)
+  const shape = (k: number) => ({ cols: Math.ceil(Math.sqrt(k * 1.4)), rows: Math.ceil(k / Math.ceil(Math.sqrt(k * 1.4))) })
+  const widest = Math.max(...themes.map((t) => shape(t.members.length).cols))
+  const tallest = Math.max(...themes.map((t) => shape(t.members.length).rows))
+  // photos overlap their neighbors by a fifth, like a pile
+  const step = 0.8
+  const photo = Math.min(12, (140 / themes.length) / (widest * step + 0.2), (30 * VH) / ((tallest * step + 0.2) * 1.3))
+  const placed = new Map<Pin, { x: number; y: number }>()
+  const labels = themes.map(({ group, members }, i) => {
+    const angle = (i / themes.length) * 2 * Math.PI - Math.PI / 2
+    const at = { x: 50 + 35 * Math.cos(angle), y: 50 + 31 * Math.sin(angle) }
+    const { cols, rows } = shape(members.length)
+    members.forEach((p, j) => {
+      const [r, c] = [Math.floor(j / cols), j % cols]
+      const inRow = r === rows - 1 ? members.length - r * cols : cols
+      placed.set(p, {
+        x: at.x + (c - (inRow - 1) / 2) * photo * step,
+        y: at.y + ((r - (rows - 1) / 2) * photo * step * 1.3) / VH,
+      })
+    })
+    return { group, x: at.x, y: at.y - ((rows * step + 0.3) * photo * 1.3) / 2 / VH - 1.5 }
+  })
+  return { photo, placed, labels }
 }
 
 export default function Board() {
-  const { photo, cells } = layout(pins.length)
+  const { photo, placed, labels } = layout()
   return (
     <main>
       <h1>2027</h1>
       <ul className="pins" style={{ "--photo": `${photo}vw` } as React.CSSProperties}>
-        {pins.map((p, i) => {
-          // oldest pin nearest the year, with a little jitter
-          const cell = cells[pins.length - 1 - i]
+        {/* grouped in the markup too, so the phone columns keep the themes together */}
+        {[...pins].sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group)).map((p) => {
+          const cell = placed.get(p)!
           const style = {
-            "--x": `${cell.x + (unit(p.id, 1) - 0.5) * 2}%`,
-            "--y": `${cell.y + (unit(p.id, 2) - 0.5) * 3}%`,
+            "--x": `${cell.x + (unit(p.id, 1) - 0.5) * 1.5}%`,
+            "--y": `${cell.y + (unit(p.id, 2) - 0.5) * 2}%`,
             "--tilt": `${(unit(p.id, 3) - 0.5) * 14}deg`,
           } as React.CSSProperties
           return (
-            <li key={p.id} style={style}>
+            <li key={p.id} data-group={p.group} style={style}>
               <img src={srcOf(p.img)} alt={p.alt} />
             </li>
           )
         })}
       </ul>
+      {labels.map((l) => (
+        <span key={l.group} className="label" style={{ "--x": `${l.x}%`, "--y": `${l.y}%` } as React.CSSProperties}>
+          {l.group}
+        </span>
+      ))}
     </main>
   )
 }

@@ -1,28 +1,34 @@
+/** The board's themes, in clockwise order from the top. */
+export const groups = ["build", "rooms", "listen", "live", "run"] as const
+export type Group = (typeof groups)[number]
+
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
-export const pins = [
-  { id: "803118546098773073", img: "26d94bbbc51f2646cf15185b930ca7f9", alt: "an open laptop on a wooden desk" },
-  { id: "803118546098773064", img: "23d8838b1d99c5f4e1bc03eecb8687d5", alt: "a drawing of a woman with blue hair and a guitar in front of paint splatters" },
-  { id: "803118546098773060", img: "e556960f4d36a2f58528a18de96f3b10", alt: "a man in the doorway of a bookstore among stacks of books" },
-  { id: "803118546098773048", img: "d918a40e1a2964ffdca7af699938898f", alt: "friends around a dinner table" },
-  { id: "803118546098773036", img: "44fa9f2a07aa2be95930a979128bb8b6", alt: "a record player on a table with CDs" },
-  { id: "803118546098773030", img: "0e149fef8a88b5a7837b786a4061b029", alt: "a record player on a shelf in front of pictures and CDs" },
-  { id: "803118546098773024", img: "e459dc3ee29e6dd4d9c799054bb5bd75", alt: "books and audio equipment on shelves above a bed" },
-  { id: "803118546098773014", img: "1698fe5a7b1ee04f33460b309ece81a4", alt: "a balcony with red railings above city buildings" },
-  { id: "803118546098773013", img: "84a9042146cee3af3bed30926a26048b", alt: "a man in a tuxedo holding an Oscar and pointing at the camera" },
-  { id: "803118546098773012", img: "615c6a2fb2e9acef34cd5941e254c14b", alt: "a laptop on a desk covered in code and wires" },
-  { id: "803118546098773010", img: "b8010034b15b65fd0ded52b66873e426", alt: "cooking on a stove among other foods and condiments" },
-  { id: "803118546098773004", img: "270a82587f26ddfc1f5afa66df449ae8", alt: "pouring coffee in front of an espresso machine" },
-  { id: "803118546098772998", img: "e16d5205d8e7873cf07c9e83b160daf0", alt: "a person standing on a car at sunset under power lines" },
-  { id: "803118546098772933", img: "64f63c364dfe9c8e8e4c198e96fdfec0", alt: "Superfeet Run Cushion insoles" },
-  { id: "803118546098772917", img: "6e070a3a395bd711654157549acf1019", alt: "a man running by the ocean at sunset, palm trees behind him" },
-  { id: "803118546098772915", img: "c525122d9c629bdd6762ccfe9cccda1c", alt: "a woman running down a street at sunset" },
-  { id: "803118546098772910", img: "2f25c20d1d679b10660a441e6c3de842", alt: "a large group riding bikes down a city street" },
-  { id: "803118546098772901", img: "920d05f393cec55572d6b27c1f51ebc6", alt: "a room filled with books next to a window, captioned 'u can do it'" },
-  { id: "803118546098772886", img: "69b8d779182ff123475328679204a98d", alt: "a NASA server rack on a wooden table" },
-  { id: "803118546098772884", img: "415d95d2b56fc66f4cfa257a8a5c6e9d", alt: "a purple 3D-printed homelab cluster" },
-  { id: "803118546098772866", img: "02154f842f43b9ea3321732a92c3bdc3", alt: "a robot arm on a table among wires and electronics" },
-  { id: "803118546098772705", img: "5f66eaaec7648bf34e38721dab6862ff", alt: "a workshop desk under a wall of pinned pictures" },
-  { id: "803118546098772691", img: "690068daf197b3d7b34bcce67373cbc2", alt: "a room of records, books and electronics" },
+export type Pin = { id: string; group: Group; img: string; alt: string }
+
+export const pins: Pin[] = [
+  { id: "803118546098773073", group: "live", img: "26d94bbbc51f2646cf15185b930ca7f9", alt: "an open laptop on a wooden desk" },
+  { id: "803118546098773064", group: "listen", img: "23d8838b1d99c5f4e1bc03eecb8687d5", alt: "a drawing of a woman with blue hair and a guitar in front of paint splatters" },
+  { id: "803118546098773060", group: "rooms", img: "e556960f4d36a2f58528a18de96f3b10", alt: "a man in the doorway of a bookstore among stacks of books" },
+  { id: "803118546098773048", group: "live", img: "d918a40e1a2964ffdca7af699938898f", alt: "friends around a dinner table" },
+  { id: "803118546098773036", group: "listen", img: "44fa9f2a07aa2be95930a979128bb8b6", alt: "a record player on a table with CDs" },
+  { id: "803118546098773030", group: "listen", img: "0e149fef8a88b5a7837b786a4061b029", alt: "a record player on a shelf in front of pictures and CDs" },
+  { id: "803118546098773024", group: "rooms", img: "e459dc3ee29e6dd4d9c799054bb5bd75", alt: "books and audio equipment on shelves above a bed" },
+  { id: "803118546098773014", group: "live", img: "1698fe5a7b1ee04f33460b309ece81a4", alt: "a balcony with red railings above city buildings" },
+  { id: "803118546098773013", group: "live", img: "84a9042146cee3af3bed30926a26048b", alt: "a man in a tuxedo holding an Oscar and pointing at the camera" },
+  { id: "803118546098773012", group: "build", img: "615c6a2fb2e9acef34cd5941e254c14b", alt: "a laptop on a desk covered in code and wires" },
+  { id: "803118546098773010", group: "live", img: "b8010034b15b65fd0ded52b66873e426", alt: "cooking on a stove among other foods and condiments" },
+  { id: "803118546098773004", group: "live", img: "270a82587f26ddfc1f5afa66df449ae8", alt: "pouring coffee in front of an espresso machine" },
+  { id: "803118546098772998", group: "live", img: "e16d5205d8e7873cf07c9e83b160daf0", alt: "a person standing on a car at sunset under power lines" },
+  { id: "803118546098772933", group: "run", img: "64f63c364dfe9c8e8e4c198e96fdfec0", alt: "Superfeet Run Cushion insoles" },
+  { id: "803118546098772917", group: "run", img: "6e070a3a395bd711654157549acf1019", alt: "a man running by the ocean at sunset, palm trees behind him" },
+  { id: "803118546098772915", group: "run", img: "c525122d9c629bdd6762ccfe9cccda1c", alt: "a woman running down a street at sunset" },
+  { id: "803118546098772910", group: "run", img: "2f25c20d1d679b10660a441e6c3de842", alt: "a large group riding bikes down a city street" },
+  { id: "803118546098772901", group: "rooms", img: "920d05f393cec55572d6b27c1f51ebc6", alt: "a room filled with books next to a window, captioned 'u can do it'" },
+  { id: "803118546098772886", group: "build", img: "69b8d779182ff123475328679204a98d", alt: "a NASA server rack on a wooden table" },
+  { id: "803118546098772884", group: "build", img: "415d95d2b56fc66f4cfa257a8a5c6e9d", alt: "a purple 3D-printed homelab cluster" },
+  { id: "803118546098772866", group: "build", img: "02154f842f43b9ea3321732a92c3bdc3", alt: "a robot arm on a table among wires and electronics" },
+  { id: "803118546098772705", group: "rooms", img: "5f66eaaec7648bf34e38721dab6862ff", alt: "a workshop desk under a wall of pinned pictures" },
+  { id: "803118546098772691", group: "listen", img: "690068daf197b3d7b34bcce67373cbc2", alt: "a room of records, books and electronics" },
 ]
 
 export const srcOf = (img: string) => `https://i.pinimg.com/736x/${img.slice(0, 2)}/${img.slice(2, 4)}/${img.slice(4, 6)}/${img}.jpg`
