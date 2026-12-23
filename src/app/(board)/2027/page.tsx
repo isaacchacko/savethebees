@@ -71,7 +71,7 @@ function cubby(group: Group, members: Pin[], w: number, h: number): Omit<Cubby, 
         size,
         x: w / 2 + (c - (inRow - 1) / 2) * size * step + (unit(p.id, 1) - 0.5) * size * 0.1,
         y: header + (h - header) / 2 + (r - (rows - 1) / 2) * size * step * 1.3 + (unit(p.id, 2) - 0.5) * size * 0.1,
-        tilt: (unit(p.id, 3) - 0.5) * 14,
+        tilt: (unit(p.id, 3) - 0.5) * 6,
       }
     }),
   }

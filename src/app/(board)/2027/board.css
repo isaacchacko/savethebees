@@ -221,13 +221,10 @@ body {
   list-style: none;
 }
 
-/* a photo taped to the back of the cubby */
+/* a bare photo on the back of the cubby */
 .back li {
   position: absolute;
-  box-sizing: border-box;
-  padding: 4% 4% 10%;
-  background: #fff;
-  box-shadow: 0 2px 6px #1f3a1a33, 0 10px 24px #1f3a1a1f;
+  box-shadow: 0 1px 2px #1f3a1a40, 0 8px 20px #1f3a1a2e;
   transform: translate(-50%, -50%) rotate(var(--tilt));
   transition: transform 0.3s;
 }
@@ -236,21 +233,11 @@ body {
   transform: translate(-50%, -50%) translateZ(16px) rotate(var(--tilt));
 }
 
-.back li::before {
-  content: "";
-  position: absolute;
-  top: -6%;
-  left: 50%;
-  width: 35%;
-  height: 10%;
-  background: #f4ecc8b3;
-  transform: translateX(-50%) rotate(calc(var(--tilt) * -1.5));
-}
-
 .back img {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
+  border-radius: 2px;
   object-fit: cover;
   user-select: none;
 }
