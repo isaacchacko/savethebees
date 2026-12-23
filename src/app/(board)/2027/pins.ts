@@ -1,5 +1,11 @@
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
 export const pins = [
+  { id: "803118546098773064", img: "23d8838b1d99c5f4e1bc03eecb8687d5", alt: "a drawing of a woman with blue hair and a guitar in front of paint splatters" },
+  { id: "803118546098773060", img: "e556960f4d36a2f58528a18de96f3b10", alt: "a man in the doorway of a bookstore among stacks of books" },
+  { id: "803118546098773048", img: "d918a40e1a2964ffdca7af699938898f", alt: "friends around a dinner table" },
+  { id: "803118546098773036", img: "44fa9f2a07aa2be95930a979128bb8b6", alt: "a record player on a table with CDs" },
+  { id: "803118546098773030", img: "0e149fef8a88b5a7837b786a4061b029", alt: "a record player on a shelf in front of pictures and CDs" },
+  { id: "803118546098773024", img: "e459dc3ee29e6dd4d9c799054bb5bd75", alt: "books and audio equipment on shelves above a bed" },
   { id: "803118546098773014", img: "1698fe5a7b1ee04f33460b309ece81a4", alt: "a balcony with red railings above city buildings" },
   { id: "803118546098773013", img: "84a9042146cee3af3bed30926a26048b", alt: "a man in a tuxedo holding an Oscar and pointing at the camera" },
   { id: "803118546098773012", img: "615c6a2fb2e9acef34cd5941e254c14b", alt: "a laptop on a desk covered in code and wires" },
