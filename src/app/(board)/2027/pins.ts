@@ -17,6 +17,7 @@ export const themes: Record<Group, { label: string; note?: string }> = {
 export type Pin = { id: string; group: Group; img: string; alt: string }
 
 export const pins: Pin[] = [
+  { id: "803118546098773359", group: "rooms", img: "5607dff0411c9bd188b8f42f3ca21bc7", alt: "El Péndulo, a bookstore in Mexico City, from above" },
   { id: "803118546098773291", group: "plan", img: "ed2614569a085f2f623168fb310e9ed1", alt: "a man at a whiteboard covered in writing" },
   { id: "803118546098773289", group: "plan", img: "2034af11f2668cac143d52d18aa3f982", alt: "a woman with a laptop at a whiteboard covered in writing" },
   { id: "803118546098773286", group: "plan", img: "1459e1cbd68e4f392fa3be3d52646d95", alt: "an open book on a desk in front of a chalkboard of math" },
