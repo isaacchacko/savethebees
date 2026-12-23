@@ -1,17 +1,20 @@
 /** The board's themes, in clockwise order from the top. */
-export const groups = ["build", "plan", "rooms", "listen", "live", "run"] as const
+export const groups = ["build", "plan", "archive", "rooms", "listen", "live", "run"] as const
 export type Group = (typeof groups)[number]
 
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
 export type Pin = { id: string; group: Group; img: string; alt: string }
 
 export const pins: Pin[] = [
+  { id: "803118546098773197", group: "archive", img: "40eee20612e343cfdcb38ee97a1f5683", alt: "visitors in front of Evan Roth's wall of images, a digital self-portrait" },
+  { id: "803118546098773190", group: "archive", img: "ce92b2ec177e5c93ba7a1feeb9a3c57d", alt: "a room with colored pictures on every wall and the ceiling" },
+  { id: "803118546098773182", group: "archive", img: "3a20cae6f08290245ed715bd8a1c0966", alt: "a man in front of a wall covered with pictures" },
   { id: "803118546098773115", group: "plan", img: "33a4c73b3a72d4939bd3de202c1a1b97", alt: "George Kempster's 2026 calendars in several colors" },
   { id: "803118546098773114", group: "plan", img: "0f315afd1234d795dab5db6dd802986b", alt: "a Stendig wall calendar above a cat and a laptop" },
   { id: "803118546098773105", group: "plan", img: "712745e11de67a4719ea0cdc98ab3a49", alt: "a laptop on a desk covered in notes, next to a whiteboard" },
   { id: "803118546098773104", group: "plan", img: "b00ec0377e6ab63d3de4e2f18e0e627a", alt: "students at their desks, seen from above" },
   { id: "803118546098773101", group: "plan", img: "272aae83f0f670342552b8fdffd77534", alt: "writing in a notebook on a train, looking out the window" },
-  { id: "803118546098773073", group: "live", img: "26d94bbbc51f2646cf15185b930ca7f9", alt: "an open laptop on a wooden desk" },
+  { id: "803118546098773073", group: "archive", img: "26d94bbbc51f2646cf15185b930ca7f9", alt: "a laptop screen full of photo thumbnails, captioned 'What is the modern disease…'" },
   { id: "803118546098773064", group: "listen", img: "23d8838b1d99c5f4e1bc03eecb8687d5", alt: "a drawing of a woman with blue hair and a guitar in front of paint splatters" },
   { id: "803118546098773060", group: "rooms", img: "e556960f4d36a2f58528a18de96f3b10", alt: "a man in the doorway of a bookstore among stacks of books" },
   { id: "803118546098773048", group: "live", img: "d918a40e1a2964ffdca7af699938898f", alt: "friends around a dinner table" },

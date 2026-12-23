@@ -21,11 +21,24 @@ function layout() {
   const tallest = Math.max(...themes.map((t) => shape(t.members.length).rows))
   // photos overlap their neighbors by a fifth, like a pile
   const step = 0.8
-  const photo = Math.min(12, (140 / themes.length) / (widest * step + 0.2), (30 * VH) / ((tallest * step + 0.2) * 1.3))
+  const anchors = themes.map((_, i) => {
+    const angle = (i / themes.length) * 2 * Math.PI - Math.PI / 2
+    return { x: 50 + 36 * Math.cos(angle), y: 50 + 32 * Math.sin(angle) }
+  })
+  // in vw, how close the two nearest piles sit; no pile may be wider or taller than that
+  const gap = Math.min(...anchors.map((a, i) => {
+    const b = anchors[(i + 1) % anchors.length]
+    return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y) * VH)
+  }))
+  const photo = Math.min(
+    12,
+    (gap * 0.9) / (widest * step + 0.2),
+    (gap * 0.9) / ((tallest * step + 0.2) * 1.3),
+    (30 * VH) / ((tallest * step + 0.2) * 1.3),
+  )
   const placed = new Map<Pin, { x: number; y: number }>()
   const labels = themes.map(({ group, members }, i) => {
-    const angle = (i / themes.length) * 2 * Math.PI - Math.PI / 2
-    const at = { x: 50 + 35 * Math.cos(angle), y: 50 + 31 * Math.sin(angle) }
+    const at = anchors[i]
     const { cols, rows } = shape(members.length)
     members.forEach((p, j) => {
       const [r, c] = [Math.floor(j / cols), j % cols]
