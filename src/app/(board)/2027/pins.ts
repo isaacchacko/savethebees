@@ -5,7 +5,7 @@ export type Group = (typeof groups)[number]
 /** What each theme is called on the paper, and a line under it in Isaac's words where he gave one. */
 export const themes: Record<Group, { label: string; note?: string }> = {
   build: { label: "build", note: "print farms, and robot arms and cameras that agents can run" },
-  plan: { label: "plan" },
+  plan: { label: "school", note: "back to the cs and math double major, after 8 months at an sf startup. i miss it" },
   archive: { label: "hoard", note: "images, writing, video, recordings of me" },
   rooms: { label: "rooms" },
   listen: { label: "physical media", note: "cds, records, record players" },
