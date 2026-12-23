@@ -114,6 +114,11 @@ export default function Garden({ walls }: { walls: Wall[] }) {
               />
             </svg>
 
+            {/* the year is split across the seam: 20 on the left wall, 27 on the right */}
+            <span className={`year ${wall.side}`} aria-hidden>
+              {wall.side === "left" ? "20" : "27"}
+            </span>
+
             {wall.cubbies.map((c) => {
               const i = all.findIndex((a) => a.c === c)
               const open = () => setFocus(focus === i ? null : i)
@@ -164,9 +169,7 @@ export default function Garden({ walls }: { walls: Wall[] }) {
           </div>
         ))}
 
-        <h1 className="year" style={{ top: height }}>
-          2027
-        </h1>
+        <h1 className="sr-only">2027</h1>
       </div>
       <p className="hint">{focus === null ? "click a cubby" : "esc to step back · ← → for the next"}</p>
     </div>

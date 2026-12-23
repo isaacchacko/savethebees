@@ -87,30 +87,37 @@ body {
 }
 
 /* what would pass behind the camera on the way in fades instead */
-.stage[data-focused] .floor,
-.stage[data-focused] .year {
+.stage[data-focused] .floor {
   opacity: 0;
 }
 
-/* standing on the floor at the foot of the corner */
+/* the year painted low on the walls, split at the seam */
 .year {
   position: absolute;
-  left: 0;
-  margin: 0;
-  transform: translate(-50%, -100%) translateZ(330px);
-  font-size: 220px;
+  bottom: 40px;
+  font-size: 300px;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
-  /* a stack of offsets for some thickness */
-  text-shadow:
-    1px 2px 0 #183015,
-    2px 4px 0 #152a12,
-    3px 6px 0 #12240f,
-    4px 8px 0 #0f1e0d,
-    8px 24px 30px #1f3a1a40;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #ffffff40, 0 6px 18px #1f3a1a30;
   pointer-events: none;
-  transition: opacity 0.6s;
+}
+
+.year.left {
+  right: 36px;
+}
+
+.year.right {
+  left: 36px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .cubby {
