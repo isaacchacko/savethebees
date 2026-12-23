@@ -17,6 +17,9 @@ export const themes: Record<Group, { label: string; note?: string }> = {
 export type Pin = { id: string; group: Group; img: string; alt: string }
 
 export const pins: Pin[] = [
+  { id: "803118546098773291", group: "plan", img: "ed2614569a085f2f623168fb310e9ed1", alt: "a man at a whiteboard covered in writing" },
+  { id: "803118546098773289", group: "plan", img: "2034af11f2668cac143d52d18aa3f982", alt: "a woman with a laptop at a whiteboard covered in writing" },
+  { id: "803118546098773286", group: "plan", img: "1459e1cbd68e4f392fa3be3d52646d95", alt: "an open book on a desk in front of a chalkboard of math" },
   { id: "803118546098773197", group: "archive", img: "40eee20612e343cfdcb38ee97a1f5683", alt: "visitors in front of Evan Roth's wall of images, a digital self-portrait" },
   { id: "803118546098773190", group: "archive", img: "ce92b2ec177e5c93ba7a1feeb9a3c57d", alt: "a room with colored pictures on every wall and the ceiling" },
   { id: "803118546098773182", group: "archive", img: "3a20cae6f08290245ed715bd8a1c0966", alt: "a man in front of a wall covered with pictures" },
