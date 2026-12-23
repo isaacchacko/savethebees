@@ -71,7 +71,6 @@ export default function Board() {
         <section key={pile.group}>
           <header style={{ left: pile.x, top: pile.top }}>
             <strong>{pile.label}</strong>
-            {pile.note && <small>{pile.note}</small>}
           </header>
           {pile.photos.map((p) => (
             <img
