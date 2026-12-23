@@ -1,5 +1,6 @@
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
 export const pins = [
+  { id: "803118546098773073", img: "26d94bbbc51f2646cf15185b930ca7f9", alt: "an open laptop on a wooden desk" },
   { id: "803118546098773064", img: "23d8838b1d99c5f4e1bc03eecb8687d5", alt: "a drawing of a woman with blue hair and a guitar in front of paint splatters" },
   { id: "803118546098773060", img: "e556960f4d36a2f58528a18de96f3b10", alt: "a man in the doorway of a bookstore among stacks of books" },
   { id: "803118546098773048", img: "d918a40e1a2964ffdca7af699938898f", alt: "friends around a dinner table" },
