@@ -1,12 +1,6 @@
-import { randomUUID } from "crypto"
 import type { NextConfig } from "next"
 
-// set in the env, not a const, so the build's worker processes inherit the same one
-process.env.BOARD_ID ??= randomUUID()
-console.log(`vision board: /${process.env.BOARD_ID}`)
-
 const nextConfig: NextConfig = {
-  env: { BOARD_ID: process.env.BOARD_ID },
   async redirects() {
     // the rants were once one page with a dropdown, kept in ?i-care-about=
     return [
