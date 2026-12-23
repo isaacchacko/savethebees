@@ -1,11 +1,16 @@
 /** The board's themes, in clockwise order from the top. */
-export const groups = ["build", "rooms", "listen", "live", "run"] as const
+export const groups = ["build", "plan", "rooms", "listen", "live", "run"] as const
 export type Group = (typeof groups)[number]
 
 /** Pins from the private Pinterest board "2027 vision board", newest first. */
 export type Pin = { id: string; group: Group; img: string; alt: string }
 
 export const pins: Pin[] = [
+  { id: "803118546098773115", group: "plan", img: "33a4c73b3a72d4939bd3de202c1a1b97", alt: "George Kempster's 2026 calendars in several colors" },
+  { id: "803118546098773114", group: "plan", img: "0f315afd1234d795dab5db6dd802986b", alt: "a Stendig wall calendar above a cat and a laptop" },
+  { id: "803118546098773105", group: "plan", img: "712745e11de67a4719ea0cdc98ab3a49", alt: "a laptop on a desk covered in notes, next to a whiteboard" },
+  { id: "803118546098773104", group: "plan", img: "b00ec0377e6ab63d3de4e2f18e0e627a", alt: "students at their desks, seen from above" },
+  { id: "803118546098773101", group: "plan", img: "272aae83f0f670342552b8fdffd77534", alt: "writing in a notebook on a train, looking out the window" },
   { id: "803118546098773073", group: "live", img: "26d94bbbc51f2646cf15185b930ca7f9", alt: "an open laptop on a wooden desk" },
   { id: "803118546098773064", group: "listen", img: "23d8838b1d99c5f4e1bc03eecb8687d5", alt: "a drawing of a woman with blue hair and a guitar in front of paint splatters" },
   { id: "803118546098773060", group: "rooms", img: "e556960f4d36a2f58528a18de96f3b10", alt: "a man in the doorway of a bookstore among stacks of books" },
