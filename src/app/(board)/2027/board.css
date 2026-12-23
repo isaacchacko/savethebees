@@ -4,270 +4,83 @@
   --fine: #b9d8a8;
   --bold: #8fc27a;
   --ink: #1f3a1a;
-  --grid:
-    linear-gradient(var(--bold) 1.5px, transparent 1.5px), linear-gradient(90deg, var(--bold) 1.5px, transparent 1.5px),
-    linear-gradient(var(--fine) 1px, transparent 1px), linear-gradient(90deg, var(--fine) 1px, transparent 1px);
-  --grid-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
 }
 
 html,
 body {
   margin: 0;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100%;
 }
 
 body {
-  /* the air around the wall: paper green gone hazy */
-  background: radial-gradient(ellipse at 50% 40%, #f6faef, #dfe9d3);
+  display: grid;
+  place-items: center;
+  background: #dfe9d3;
   color: var(--ink);
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
-.stage {
-  position: fixed;
-  inset: 0;
+/* one sheet at a fixed size, shrunk to fit a smaller window */
+.sheet {
+  position: relative;
+  flex: none;
   overflow: hidden;
-  perspective-origin: 50% 50%;
+  zoom: min(1, calc(100vw / 1600px), calc(100vh / 1000px));
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--bold) 1.5px, transparent 1.5px), linear-gradient(90deg, var(--bold) 1.5px, transparent 1.5px),
+    linear-gradient(var(--fine) 1px, transparent 1px), linear-gradient(90deg, var(--fine) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-position: -1px -1px;
 }
 
-.world {
+h1 {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform-origin: 0 0;
-  transform-style: preserve-3d;
-  transition: transform 1.1s cubic-bezier(0.65, 0, 0.25, 1);
-}
-
-/* the mouse tilt follows quickly; only the flights in and out are slow */
-.stage:not([data-focused]) .world {
-  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-/* the two walls meet at the seam, x = 0, each turned 45deg toward the viewer */
-.wall {
-  position: absolute;
-  top: 0;
-  transform-style: preserve-3d;
-}
-
-.wall.left {
-  transform-origin: right center;
-  transform: rotateY(45deg);
-}
-
-.wall.right {
-  transform-origin: left center;
-  transform: rotateY(-45deg);
-}
-
-.wall svg {
-  position: absolute;
-  inset: 0;
-}
-
-/* the left wall faces a little away from the light */
-.wall.left svg {
-  filter: brightness(0.97);
-}
-
-/* a square laid flat with one corner in the seam, its edges along the foot of each wall */
-.floor {
-  position: absolute;
-  left: 0;
-  transform-origin: 0 0;
-  transform: rotateX(90deg) rotateZ(45deg);
-  background-color: var(--paper);
-  background-image: var(--grid);
-  background-size: var(--grid-size);
-  box-shadow: inset 0 0 120px #1f3a1a18;
-  mask-image: radial-gradient(circle at 0 0, #000 45%, transparent 85%);
-  transition: opacity 0.6s;
-}
-
-/* what would pass behind the camera on the way in fades instead */
-.stage[data-focused] .floor {
-  opacity: 0;
-}
-
-/* the year painted low on the walls, split at the seam */
-.year {
-  position: absolute;
-  bottom: 40px;
-  font-size: 300px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font-size: 240px;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: var(--ink);
-  text-shadow: 0 1px 0 #ffffff40, 0 6px 18px #1f3a1a30;
-  pointer-events: none;
 }
 
-.year.left {
-  right: 36px;
-}
-
-.year.right {
-  left: 36px;
-}
-
-.sr-only {
+/* a theme's name, and a line in Isaac's words, written above its pile */
+header {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.cubby {
-  position: absolute;
-  transform-style: preserve-3d;
-  cursor: pointer;
-  outline: none;
-}
-
-.cubby[data-open] {
-  cursor: zoom-out;
-}
-
-.sign {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  transform: translate(-50%, -0.4em);
-  font-style: italic;
-  white-space: nowrap;
-  border-bottom: 2px solid var(--ink);
-  transition: opacity 0.4s;
-}
-
-.cubby:focus-visible .sign {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.face {
-  position: absolute;
-  background-color: var(--paper);
-  background-image: var(--grid);
-  background-size: var(--grid-size);
-  backface-visibility: visible;
-}
-
-.side.left,
-.side.right {
-  top: 0;
-  width: var(--depth);
-  height: 100%;
-  transform-origin: left center;
-  transform: rotateY(90deg);
-}
-
-.side.left {
-  left: 0;
-  box-shadow: inset 0 0 0 999px #1f3a1a14;
-}
-
-.side.right {
-  left: 100%;
-  box-shadow: inset 0 0 0 999px #1f3a1a0d;
-}
-
-.side.top,
-.side.bottom {
-  left: 0;
-  width: 100%;
-  height: var(--depth);
-  transform-origin: center top;
-  transform: rotateX(-90deg);
-}
-
-.side.top {
-  top: 0;
-  box-shadow: inset 0 0 0 999px #1f3a1a24;
-}
-
-.side.bottom {
-  top: 100%;
-  box-shadow: inset 0 0 0 999px #ffffff40;
-}
-
-.face.back {
-  inset: 0;
-  transform: translateZ(calc(var(--depth) * -1));
-  box-shadow: inset 0 0 60px #1f3a1a30;
-}
-
-.back header {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 5%;
+  transform: translate(-50%, calc(-100% - 10px));
   display: flex;
-  flex-direction: column;
-  gap: 0.2em;
+  flex-direction: column-reverse;
+  align-items: center;
+  width: max-content;
+  max-width: 360px;
+  text-align: center;
   font-style: italic;
 }
 
-.back header strong {
+header strong {
+  font-size: 22px;
   font-weight: 400;
-  font-size: 1.6em;
-  align-self: flex-start;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
 }
 
-.back header small {
-  font-size: 0.72em;
+header small {
+  font-size: 13px;
   opacity: 0.75;
 }
 
-.back ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* a bare photo on the back of the cubby */
-.back li {
+/* a bare photo on the paper */
+.sheet img {
   position: absolute;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 2px;
   box-shadow: 0 1px 2px #1f3a1a40, 0 8px 20px #1f3a1a2e;
   transform: translate(-50%, -50%) rotate(var(--tilt));
-  transition: transform 0.3s;
 }
 
-.cubby:hover .back li {
-  transform: translate(-50%, -50%) translateZ(16px) rotate(var(--tilt));
-}
-
-.back img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  border-radius: 2px;
-  object-fit: cover;
-  user-select: none;
-}
-
-.hint {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 16px;
-  margin: 0;
-  text-align: center;
-  font-size: 13px;
-  font-style: italic;
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-/* the name is on the wall outside; inside, it shows only once you are in */
-.back header {
-  opacity: 0;
-  transition: opacity 0.5s 0.4s;
-}
-
-.cubby[data-open] .back header {
-  opacity: 1;
+/* keep the dev server's badge out of the exported image */
+nextjs-portal {
+  display: none;
 }
