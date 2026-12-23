@@ -1,6 +1,8 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  // the site and /2027 are two root layouts, so a 404 needs its own
+  experimental: { globalNotFound: true },
   async redirects() {
     // the rants were once one page with a dropdown, kept in ?i-care-about=
     return [

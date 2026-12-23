@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
 import { all, hrefOf } from "@/lib/pages"
-import Construction from "./Construction"
-import Life from "./Life"
-import Search from "./Search"
-import Prefetch from "./Prefetch"
-import StartPlaying from "./StartPlaying"
-import Up from "./Up"
-import "./globals.css"
+import Construction from "../Construction"
+import Life from "../Life"
+import Search from "../Search"
+import Prefetch from "../Prefetch"
+import StartPlaying from "../StartPlaying"
+import Up from "../Up"
+import "../globals.css"
 
 export const metadata: Metadata = {
   title: "Isaac Chacko",

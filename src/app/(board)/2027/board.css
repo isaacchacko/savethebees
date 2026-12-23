@@ -1,0 +1,38 @@
+/* engineering paper: pale green, a fine grid every 5mm, a bold line every 25mm */
+:root {
+  --paper: #eef5e4;
+  --fine: #b9d8a8;
+  --bold: #8fc27a;
+  --ink: #1f3a1a;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--bold) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bold) 1px, transparent 1px),
+    linear-gradient(var(--fine) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fine) 1px, transparent 1px);
+  background-size: 25mm 25mm, 25mm 25mm, 5mm 5mm, 5mm 5mm;
+  color: var(--ink);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+main {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(4rem, 18vw, 12rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}

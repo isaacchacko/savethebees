@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Fragment } from "react"
 import { notFound } from "next/navigation"
 import { all, hrefOf, trail, type Page } from "@/lib/pages"
-import Prose from "../Prose"
+import Prose from "../../Prose"
 
 interface Props {
   params: Promise<{ slug?: string[] }>
