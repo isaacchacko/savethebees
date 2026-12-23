@@ -1,5 +1,5 @@
 /** The board's themes, in clockwise order from the top. */
-export const groups = ["build", "plan", "archive", "rooms", "listen", "live", "run"] as const
+export const groups = ["build", "plan", "archive", "rooms", "rest", "listen", "live", "run"] as const
 export type Group = (typeof groups)[number]
 
 /** What each theme is called on the paper, and a line under it in Isaac's words where he gave one. */
@@ -8,6 +8,7 @@ export const themes: Record<Group, { label: string; note?: string }> = {
   plan: { label: "school", note: "back to the cs and math double major, after 8 months at an sf startup. i miss it" },
   archive: { label: "hoard", note: "images, writing, video, recordings of me" },
   rooms: { label: "rooms" },
+  rest: { label: "rest" },
   listen: { label: "physical media", note: "cds, records, record players" },
   live: { label: "live" },
   run: { label: "run", note: "a marathon in january, then a lot, for life" },
@@ -17,6 +18,12 @@ export const themes: Record<Group, { label: string; note?: string }> = {
 export type Pin = { id: string; group: Group; img: string; alt: string }
 
 export const pins: Pin[] = [
+  { id: "803118546098773421", group: "rest", img: "1d882e9a004b2554c4743ed5d67c6b43", alt: "an illustration of a phone on a bed with blue sheets" },
+  { id: "803118546098773419", group: "rest", img: "2b9ef3015a475a7b66ff1cfb8fe656cc", alt: "a cartoon figure asleep with his head on the pillow" },
+  { id: "803118546098773418", group: "rest", img: "461183a935ff752b64b9ca049b1ed3a4", alt: "someone in bed under a blanket beside a full bookshelf" },
+  { id: "803118546098773413", group: "live", img: "88050624b63981815a026ba55cc2438f", alt: "friends at a table with drinks" },
+  { id: "803118546098773384", group: "live", img: "a0bcbe62ab244c9749cd65498892dd03", alt: "soup that pours from a pot into a white bowl" },
+  { id: "803118546098773383", group: "live", img: "4ec0056bdc337067473391a1477b7296", alt: "a chart of espresso drinks drawn in cups and saucers" },
   { id: "803118546098773359", group: "rooms", img: "5607dff0411c9bd188b8f42f3ca21bc7", alt: "El Péndulo, a bookstore in Mexico City, from above" },
   { id: "803118546098773291", group: "plan", img: "ed2614569a085f2f623168fb310e9ed1", alt: "a man at a whiteboard covered in writing" },
   { id: "803118546098773289", group: "plan", img: "2034af11f2668cac143d52d18aa3f982", alt: "a woman with a laptop at a whiteboard covered in writing" },
